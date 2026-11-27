@@ -1,0 +1,6 @@
+{
+  "name": "Sistem Informasi Kegiatan & Kas HMPS SI",
+  "description": "Sistem Informasi Pengelolaan Kegiatan, RAB, Pengajuan Dana, dan Kas Organisasi Mahasiswa HMPS SI",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

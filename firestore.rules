@@ -1,0 +1,455 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny global
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Global Primitives ===
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'radenogahpak@gmail.com';
+    }
+
+    function hasUserDoc() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return isVerified() && hasUserDoc() && userData().aktif == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin();
+    }
+
+    function isKetum() {
+      return isActiveUser() && userData().role == 'ketua_umum';
+    }
+
+    function isBendahara() {
+      return isActiveUser() && userData().role == 'bendahara';
+    }
+
+    function isPanitia() {
+      return isActiveUser() && userData().role == 'ketua_panitia';
+    }
+
+    function isOfficer() {
+      return isAdmin() || isKetum() || isBendahara() || isPanitia();
+    }
+
+    function isIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // === Validation Blueprints ===
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'nama', 'role', 'divisi', 'jabatan', 'aktif', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'nama', 'role', 'divisi', 'jabatan', 'aktif', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.nama is string && data.nama.size() >= 2 && data.nama.size() <= 100
+        && data.role in ['admin', 'ketua_umum', 'bendahara', 'ketua_panitia', 'anggota']
+        && data.divisi is string && data.divisi.size() >= 1 && data.divisi.size() <= 60
+        && data.jabatan is string && data.jabatan.size() >= 1 && data.jabatan.size() <= 80
+        && data.aktif is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['email', 'nim', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'nim', 'updatedAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && data.nim is string && data.nim.size() <= 30
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPeriod(data) {
+      return data.keys().hasAll(['orgId', 'nama', 'tahunMulai', 'tahunSelesai', 'status', 'ketuaUmum', 'bendahara', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['orgId', 'nama', 'tahunMulai', 'tahunSelesai', 'status', 'ketuaUmum', 'bendahara', 'createdAt', 'updatedAt'])
+        && data.orgId == 'hmps-si'
+        && data.nama is string && data.nama.size() >= 3 && data.nama.size() <= 60
+        && data.tahunMulai is number && data.tahunMulai >= 2020 && data.tahunMulai <= 2100
+        && data.tahunSelesai is number && data.tahunSelesai >= 2020 && data.tahunSelesai <= 2100
+        && data.status in ['aktif', 'arsip']
+        && data.ketuaUmum is string && data.ketuaUmum.size() >= 2 && data.ketuaUmum.size() <= 100
+        && data.bendahara is string && data.bendahara.size() >= 2 && data.bendahara.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data) {
+      return data.keys().hasAll(['orgId', 'periodId', 'nim', 'nama', 'angkatan', 'divisi', 'jabatan', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['orgId', 'periodId', 'nim', 'nama', 'angkatan', 'divisi', 'jabatan', 'status', 'createdAt', 'updatedAt'])
+        && data.orgId == 'hmps-si'
+        && isValidId(data.periodId)
+        && data.nim is string && data.nim.size() >= 3 && data.nim.size() <= 30
+        && data.nama is string && data.nama.size() >= 2 && data.nama.size() <= 100
+        && data.angkatan is string && data.angkatan.size() >= 2 && data.angkatan.size() <= 10
+        && data.divisi is string && data.divisi.size() >= 2 && data.divisi.size() <= 60
+        && data.jabatan is string && data.jabatan.size() >= 2 && data.jabatan.size() <= 80
+        && data.status in ['Aktif', 'Nonaktif']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemberPrivate(data) {
+      return data.keys().hasAll(['kontak', 'updatedAt'])
+        && data.keys().hasOnly(['kontak', 'updatedAt'])
+        && data.kontak is string && data.kontak.size() <= 40
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll(['orgId', 'periodId', 'nama', 'divisi', 'tanggal', 'penanggungJawab', 'status', 'deskripsi', 'isPublished', 'rabItems', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['orgId', 'periodId', 'nama', 'divisi', 'tanggal', 'penanggungJawab', 'status', 'deskripsi', 'isPublished', 'rabItems', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.orgId == 'hmps-si'
+        && isValidId(data.periodId)
+        && data.nama is string && data.nama.size() >= 3 && data.nama.size() <= 160
+        && data.divisi is string && data.divisi.size() >= 2 && data.divisi.size() <= 60
+        && isIsoDate(data.tanggal)
+        && data.penanggungJawab is string && data.penanggungJawab.size() >= 2 && data.penanggungJawab.size() <= 100
+        && data.status in ['Direncanakan', 'Berjalan', 'Selesai']
+        && data.deskripsi is string && data.deskripsi.size() <= 1000
+        && data.isPublished is bool
+        && data.rabItems is list && data.rabItems.size() >= 1 && data.rabItems.size() <= 50
+        && data.rabItems[0] is map
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFundRequestBase(data) {
+      return data.keys().hasAll(['orgId', 'periodId', 'activityId', 'activityNama', 'divisi', 'pengajuUid', 'pengajuNama', 'tanggalPengajuan', 'items', 'totalNominal', 'keterangan', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'orgId', 'periodId', 'activityId', 'activityNama', 'divisi',
+          'pengajuUid', 'pengajuNama', 'tanggalPengajuan', 'items', 'totalNominal',
+          'keterangan', 'status', 'catatanPersetujuan', 'diprosesOlehUid',
+          'diprosesOlehNama', 'tanggalDiproses', 'dicairkanOlehUid',
+          'dicairkanOlehNama', 'tanggalDicairkan', 'cashTransactionId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.orgId == 'hmps-si'
+        && isValidId(data.periodId)
+        && isValidId(data.activityId)
+        && data.activityNama is string && data.activityNama.size() >= 3 && data.activityNama.size() <= 160
+        && data.divisi is string && data.divisi.size() >= 2 && data.divisi.size() <= 60
+        && isValidId(data.pengajuUid)
+        && data.pengajuNama is string && data.pengajuNama.size() >= 2 && data.pengajuNama.size() <= 100
+        && isIsoDate(data.tanggalPengajuan)
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 50
+        && data.items[0] is map
+        && data.totalNominal is number && data.totalNominal > 0 && data.totalNominal <= 500000000
+        && data.keterangan is string && data.keterangan.size() <= 600
+        && data.status in ['Menunggu', 'Disetujui', 'Ditolak', 'Dicairkan']
+        && (!('catatanPersetujuan' in data) || (data.catatanPersetujuan is string && data.catatanPersetujuan.size() <= 600))
+        && (!('diprosesOlehUid' in data) || isValidId(data.diprosesOlehUid))
+        && (!('diprosesOlehNama' in data) || (data.diprosesOlehNama is string && data.diprosesOlehNama.size() <= 100))
+        && (!('tanggalDiproses' in data) || isIsoDate(data.tanggalDiproses))
+        && (!('dicairkanOlehUid' in data) || isValidId(data.dicairkanOlehUid))
+        && (!('dicairkanOlehNama' in data) || (data.dicairkanOlehNama is string && data.dicairkanOlehNama.size() <= 100))
+        && (!('tanggalDicairkan' in data) || isIsoDate(data.tanggalDicairkan))
+        && (!('cashTransactionId' in data) || isValidId(data.cashTransactionId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCashTransaction(data) {
+      return data.keys().hasAll(['orgId', 'periodId', 'tipe', 'tanggal', 'sumberAtauKeperluan', 'kategori', 'keterangan', 'nominal', 'dicatatOlehUid', 'dicatatOlehNama', 'createdAt'])
+        && data.keys().hasOnly([
+          'orgId', 'periodId', 'tipe', 'tanggal', 'sumberAtauKeperluan',
+          'kategori', 'keterangan', 'nominal', 'activityId', 'activityNama',
+          'fundRequestId', 'buktiNotaDataUrl', 'buktiNamaFile',
+          'dicatatOlehUid', 'dicatatOlehNama', 'createdAt'
+        ])
+        && data.orgId == 'hmps-si'
+        && isValidId(data.periodId)
+        && data.tipe in ['masuk', 'keluar']
+        && isIsoDate(data.tanggal)
+        && data.sumberAtauKeperluan is string && data.sumberAtauKeperluan.size() >= 2 && data.sumberAtauKeperluan.size() <= 200
+        && data.kategori is string && data.kategori.size() >= 2 && data.kategori.size() <= 80
+        && data.keterangan is string && data.keterangan.size() <= 600
+        && data.nominal is number && data.nominal > 0 && data.nominal <= 500000000
+        && (!('activityId' in data) || isValidId(data.activityId))
+        && (!('activityNama' in data) || (data.activityNama is string && data.activityNama.size() <= 160))
+        && (!('fundRequestId' in data) || isValidId(data.fundRequestId))
+        && (!('buktiNotaDataUrl' in data) || (data.buktiNotaDataUrl is string && data.buktiNotaDataUrl.size() <= 350000))
+        && (!('buktiNamaFile' in data) || (data.buktiNamaFile is string && data.buktiNamaFile.size() <= 160))
+        && isValidId(data.dicatatOlehUid)
+        && data.dicatatOlehNama is string && data.dicatatOlehNama.size() >= 2 && data.dicatatOlehNama.size() <= 100
+        && data.createdAt is timestamp;
+    }
+
+    function isValidActivityExpense(data) {
+      return data.keys().hasAll(['orgId', 'periodId', 'activityId', 'tanggal', 'keperluan', 'nominal', 'sumberDana', 'dicatatOlehUid', 'dicatatOlehNama', 'createdAt'])
+        && data.keys().hasOnly([
+          'orgId', 'periodId', 'activityId', 'tanggal', 'keperluan',
+          'nominal', 'sumberDana', 'buktiNotaDataUrl', 'buktiNamaFile',
+          'dicatatOlehUid', 'dicatatOlehNama', 'cashTransactionId', 'createdAt'
+        ])
+        && data.orgId == 'hmps-si'
+        && isValidId(data.periodId)
+        && isValidId(data.activityId)
+        && isIsoDate(data.tanggal)
+        && data.keperluan is string && data.keperluan.size() >= 2 && data.keperluan.size() <= 200
+        && data.nominal is number && data.nominal > 0 && data.nominal <= 500000000
+        && data.sumberDana in ['dana_dicairkan', 'kas_langsung']
+        && (!('buktiNotaDataUrl' in data) || (data.buktiNotaDataUrl is string && data.buktiNotaDataUrl.size() <= 350000))
+        && (!('buktiNamaFile' in data) || (data.buktiNamaFile is string && data.buktiNamaFile.size() <= 160))
+        && isValidId(data.dicatatOlehUid)
+        && data.dicatatOlehNama is string && data.dicatatOlehNama.size() >= 2 && data.dicatatOlehNama.size() <= 100
+        && (!('cashTransactionId' in data) || isValidId(data.cashTransactionId))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAppMeta(data) {
+      return data.keys().hasAll(['orgId', 'seedStatus', 'updatedAt'])
+        && data.keys().hasOnly(['orgId', 'seedStatus', 'updatedAt'])
+        && data.orgId == 'hmps-si'
+        && data.seedStatus in ['seeded', 'cleared']
+        && data.updatedAt is timestamp;
+    }
+
+    // === Collection Rules ===
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isVerified() && (resource.data.uid == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isValidId(userId) && isVerified() && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().aktif == true && (incoming().role == 'anggota' || (isBootstrappedAdmin() && incoming().role == 'admin')))
+          || (isBootstrappedAdmin() && userId != request.auth.uid && incoming().role in ['ketua_umum', 'bendahara', 'ketua_panitia', 'anggota'])
+        );
+      allow update: if isValidId(userId) && isVerified() && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isBootstrappedAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'role', 'divisi', 'jabatan', 'aktif', 'updatedAt'])
+            && (
+              (userId == request.auth.uid && incoming().role == 'admin' && incoming().aktif == true)
+              || (userId != request.auth.uid && incoming().role in ['ketua_umum', 'bendahara', 'ketua_panitia', 'anggota'])
+            )
+          )
+          || (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().aktif == existing().aktif
+            && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'divisi', 'jabatan', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isBootstrappedAdmin() && userId != request.auth.uid;
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
+        allow create: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin())
+          && isValidUserPrivate(incoming()) && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin())
+          && isValidUserPrivate(incoming()) && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'nim', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    match /periods/{periodId} {
+      allow get: if isValidId(periodId) && isVerified();
+      allow list: if isVerified() && resource.data.orgId == 'hmps-si';
+      allow create: if isValidId(periodId) && isAdmin() && isValidPeriod(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(periodId) && isAdmin() && isValidPeriod(incoming())
+        && incoming().orgId == existing().orgId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'tahunMulai', 'tahunSelesai', 'status', 'ketuaUmum', 'bendahara', 'updatedAt']);
+      allow delete: if isValidId(periodId) && isAdmin();
+    }
+
+    match /members/{memberId} {
+      allow get: if isValidId(memberId) && isVerified();
+      allow list: if isVerified() && resource.data.orgId == 'hmps-si';
+      allow create: if isValidId(memberId) && isAdmin() && isValidMember(incoming())
+        && existsAfter(/databases/$(database)/documents/periods/$(incoming().periodId))
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(memberId) && isAdmin() && isValidMember(incoming())
+        && incoming().orgId == existing().orgId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['periodId', 'nim', 'nama', 'angkatan', 'divisi', 'jabatan', 'status', 'updatedAt']);
+      allow delete: if isValidId(memberId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(memberId) && isValidId(docId) && (isAdmin() || isKetum() || isBendahara());
+        allow list: if isValidId(memberId) && isBootstrappedAdmin();
+        allow create: if isValidId(memberId) && isValidId(docId) && isAdmin()
+          && isValidMemberPrivate(incoming())
+          && existsAfter(/databases/$(database)/documents/members/$(memberId))
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(memberId) && isValidId(docId) && isAdmin()
+          && isValidMemberPrivate(incoming())
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['kontak', 'updatedAt']);
+        allow delete: if isValidId(memberId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId) && isVerified()
+        && (existing().isPublished == true || existing().createdByUid == request.auth.uid || isOfficer());
+      allow list: if isVerified() && resource.data.orgId == 'hmps-si'
+        && (resource.data.isPublished == true || resource.data.createdByUid == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isValidId(activityId) && isOfficer() && isValidActivity(incoming())
+        && existsAfter(/databases/$(database)/documents/periods/$(incoming().periodId))
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(activityId) && isOfficer() && isValidActivity(incoming())
+        && incoming().orgId == existing().orgId
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'periodId', 'nama', 'divisi', 'tanggal', 'penanggungJawab',
+          'status', 'deskripsi', 'isPublished', 'rabItems', 'updatedAt'
+        ]);
+      allow delete: if isValidId(activityId) && (isAdmin() || (isOfficer() && existing().createdByUid == request.auth.uid));
+    }
+
+    match /fundRequests/{requestId} {
+      allow get: if isValidId(requestId) && isVerified()
+        && (existing().pengajuUid == request.auth.uid || isOfficer());
+      allow list: if isVerified() && resource.data.orgId == 'hmps-si'
+        && (resource.data.pengajuUid == request.auth.uid || resource.data.status in ['Menunggu', 'Disetujui', 'Ditolak', 'Dicairkan'] || isBootstrappedAdmin());
+      allow create: if isValidId(requestId) && isOfficer() && isValidFundRequestBase(incoming())
+        && existsAfter(/databases/$(database)/documents/periods/$(incoming().periodId))
+        && existsAfter(/databases/$(database)/documents/activities/$(incoming().activityId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().pengajuUid == request.auth.uid && incoming().status == 'Menunggu')
+          || (isBootstrappedAdmin() && incoming().pengajuUid == 'seed-panitia')
+        );
+      allow update: if isValidId(requestId) && isVerified() && isValidFundRequestBase(incoming())
+        && incoming().orgId == existing().orgId
+        && incoming().periodId == existing().periodId
+        && incoming().activityId == existing().activityId
+        && incoming().pengajuUid == existing().pengajuUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Ketua Umum menyetujui / menolak (dilarang self-approval!)
+          (
+            (isKetum() || isAdmin())
+            && request.auth.uid != existing().pengajuUid
+            && existing().status == 'Menunggu'
+            && incoming().status in ['Disetujui', 'Ditolak']
+            && incoming().diprosesOlehUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'catatanPersetujuan', 'diprosesOlehUid',
+              'diprosesOlehNama', 'tanggalDiproses', 'updatedAt'
+            ])
+          )
+          // Action 2: Bendahara mencairkan dana (wajib atomic create cashTransaction keluar)
+          || (
+            (isBendahara() || isAdmin())
+            && request.auth.uid != existing().pengajuUid
+            && existing().status == 'Disetujui'
+            && incoming().status == 'Dicairkan'
+            && incoming().dicairkanOlehUid == request.auth.uid
+            && isValidId(incoming().cashTransactionId)
+            && existsAfter(/databases/$(database)/documents/cashTransactions/$(incoming().cashTransactionId))
+            && getAfter(/databases/$(database)/documents/cashTransactions/$(incoming().cashTransactionId)).data.fundRequestId == requestId
+            && getAfter(/databases/$(database)/documents/cashTransactions/$(incoming().cashTransactionId)).data.nominal == existing().totalNominal
+            && getAfter(/databases/$(database)/documents/cashTransactions/$(incoming().cashTransactionId)).data.tipe == 'keluar'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'dicairkanOlehUid', 'dicairkanOlehNama',
+              'tanggalDicairkan', 'cashTransactionId', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /cashTransactions/{txId} {
+      allow get: if isValidId(txId) && isVerified();
+      allow list: if isVerified() && resource.data.orgId == 'hmps-si';
+      allow create: if isValidId(txId) && (isBendahara() || isAdmin()) && isValidCashTransaction(incoming())
+        && existsAfter(/databases/$(database)/documents/periods/$(incoming().periodId))
+        && incoming().dicatatOlehUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(txId) && (
+        isAdmin()
+        || (isBendahara() && (!('fundRequestId' in existing()) || existing().fundRequestId == ''))
+      );
+    }
+
+    match /activityExpenses/{expenseId} {
+      allow get: if isValidId(expenseId) && isVerified();
+      allow list: if isVerified() && resource.data.orgId == 'hmps-si';
+      allow create: if isValidId(expenseId) && (isPanitia() || isBendahara() || isAdmin()) && isValidActivityExpense(incoming())
+        && existsAfter(/databases/$(database)/documents/periods/$(incoming().periodId))
+        && existsAfter(/databases/$(database)/documents/activities/$(incoming().activityId))
+        && incoming().dicatatOlehUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (
+          incoming().sumberDana == 'dana_dicairkan'
+          || (
+            (isBendahara() || isAdmin())
+            && incoming().sumberDana == 'kas_langsung'
+            && isValidId(incoming().cashTransactionId)
+            && existsAfter(/databases/$(database)/documents/cashTransactions/$(incoming().cashTransactionId))
+          )
+        );
+      allow update: if false;
+      allow delete: if isValidId(expenseId) && (isAdmin() || isBendahara() || (isPanitia() && existing().dicatatOlehUid == request.auth.uid));
+    }
+
+    match /appMeta/{metaId} {
+      allow get: if isValidId(metaId) && isVerified();
+      allow list: if false;
+      allow create: if isValidId(metaId) && isAdmin() && isValidAppMeta(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(metaId) && isAdmin() && isValidAppMeta(incoming())
+        && incoming().orgId == existing().orgId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['seedStatus', 'updatedAt']);
+      allow delete: if isValidId(metaId) && isAdmin();
+    }
+  }
+}

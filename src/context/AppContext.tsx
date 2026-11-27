@@ -1,0 +1,1797 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  User as FirebaseUser,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import { INITIAL_SEED_DATA } from '../data/seedData';
+import {
+  auth,
+  BOOTSTRAPPED_ADMIN_EMAIL,
+  db,
+  googleProvider,
+  handleFirestoreError,
+  OperationType,
+  ORG_ID,
+} from '../firebase';
+import {
+  Activity,
+  ActivityExpense,
+  AppState,
+  CashTransaction,
+  FundRequest,
+  Member,
+  PageTab,
+  Period,
+  Role,
+  ToastMessage,
+  UserAccount,
+} from '../types/hmps';
+import { getTodayISO } from '../utils/format';
+
+export interface ActivityMetrics {
+  totalRab: number;
+  danaDicairkan: number;
+  realisasiPengeluaran: number;
+  sisaAnggaranRab: number;
+  sisaDanaCair: number;
+  serapanPersen: number;
+}
+
+interface AppContextValue {
+  state: AppState;
+  authLoading: boolean;
+  dataLoading: boolean;
+  firebaseUser: FirebaseUser | null;
+  currentUser: UserAccount | null;
+  isSuperAdmin: boolean;
+  activeTab: PageTab;
+  setActiveTab: (tab: PageTab) => void;
+  selectedPeriodId: string;
+  setSelectedPeriodId: (id: string) => void;
+  activePeriod: Period | undefined;
+  selectedPeriod: Period | undefined;
+  globalSearch: string;
+  setGlobalSearch: (q: string) => void;
+  toasts: ToastMessage[];
+  addToast: (type: ToastMessage['type'], message: string) => void;
+  dismissToast: (id: string) => void;
+
+  // Auth
+  loginWithGoogle: () => Promise<void>;
+  logout: () => Promise<void>;
+
+  // Derived metrics for selectedPeriodId
+  periodCashTransactions: CashTransaction[];
+  periodActivities: Activity[];
+  periodFundRequests: FundRequest[];
+  periodMembers: Member[];
+  totalKasMasuk: number;
+  totalKasKeluar: number;
+  saldoKas: number;
+  getActivityMetrics: (activityId: string) => ActivityMetrics;
+
+  // CRUD Kegiatan & RAB
+  saveActivity: (
+    activity: Omit<Activity, 'id' | 'createdById'> & { id?: string }
+  ) => void;
+  deleteActivity: (activityId: string) => void;
+
+  // Pengajuan & Persetujuan Dana
+  createFundRequest: (
+    payload: Omit<
+      FundRequest,
+      | 'id'
+      | 'pengajuId'
+      | 'pengajuNama'
+      | 'tanggalPengajuan'
+      | 'status'
+      | 'periodId'
+    >
+  ) => boolean;
+  processFundRequest: (
+    requestId: string,
+    decision: 'Disetujui' | 'Ditolak',
+    catatan: string
+  ) => boolean;
+  disburseFundRequest: (
+    requestId: string,
+    tanggalDicairkan: string,
+    keteranganTambahan?: string
+  ) => boolean;
+  deleteFundRequest: (requestId: string) => void;
+
+  // Kas & Pengeluaran Kegiatan
+  addCashTransaction: (
+    payload: Omit<CashTransaction, 'id' | 'dicatatOlehId' | 'dicatatOlehNama'>
+  ) => boolean;
+  deleteCashTransaction: (txId: string) => void;
+  addActivityExpense: (
+    payload: Omit<ActivityExpense, 'id' | 'dicatatOlehId' | 'dicatatOlehNama' | 'periodId'>
+  ) => boolean;
+  deleteActivityExpense: (expenseId: string) => void;
+
+  // Organisasi: Periode, Anggota, Pengguna
+  savePeriod: (period: Omit<Period, 'id'> & { id?: string }) => void;
+  activatePeriod: (periodId: string) => void;
+  deletePeriod: (periodId: string) => void;
+  saveMember: (member: Omit<Member, 'id'> & { id?: string }) => void;
+  deleteMember: (memberId: string) => void;
+  saveUser: (user: Omit<UserAccount, 'id'> & { id?: string }) => void;
+  toggleUserRole: (userId: string, role: Role) => void;
+
+  // Seed / Reset / Clear Dummy
+  resetDemoData: () => void;
+  clearAllData: (mode: 'dummy_only' | 'all_data') => Promise<boolean>;
+  clearModalOpen: boolean;
+  setClearModalOpen: (open: boolean) => void;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+const EMPTY_STATE: AppState = {
+  periods: [],
+  users: [],
+  members: [],
+  activities: [],
+  fundRequests: [],
+  cashTransactions: [],
+  activityExpenses: [],
+};
+
+const clamp = (val: string | undefined, max: number, fallback = ''): string => {
+  const s = (val ?? fallback).trim();
+  return s.length > max ? s.slice(0, max) : s;
+};
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<AppState>(EMPTY_STATE);
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [dataLoading, setDataLoading] = useState(false);
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
+  const [fatalError, setFatalError] = useState<Error | null>(null);
+
+  const [activeTab, setActiveTab] = useState<PageTab>('dashboard');
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string>('per-2026');
+  const [clearModalOpen, setClearModalOpen] = useState(false);
+
+  if (fatalError) {
+    throw fatalError;
+  }
+
+  const addToast = (type: ToastMessage['type'], message: string) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [...prev, { id, type, message }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4500);
+  };
+
+  const dismissToast = (id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  const isSuperAdmin =
+    !!firebaseUser &&
+    firebaseUser.emailVerified &&
+    firebaseUser.email === BOOTSTRAPPED_ADMIN_EMAIL;
+
+  const activePeriod = useMemo(
+    () => state.periods.find((p) => p.status === 'aktif') || state.periods[0],
+    [state.periods]
+  );
+
+  const selectedPeriod = useMemo(
+    () => state.periods.find((p) => p.id === selectedPeriodId) || activePeriod,
+    [state.periods, selectedPeriodId, activePeriod]
+  );
+
+  useEffect(() => {
+    if (activePeriod && !state.periods.some((p) => p.id === selectedPeriodId)) {
+      setSelectedPeriodId(activePeriod.id);
+    }
+  }, [activePeriod, state.periods, selectedPeriodId]);
+
+  // Seed initial sample data to Firestore if empty (Admin only)
+  const seedFirestoreIfEmpty = async (fbUser: FirebaseUser, force = false) => {
+    try {
+      if (!force) {
+        try {
+          const metaSnap = await getDoc(doc(db, 'appMeta', 'seed'));
+          if (metaSnap.exists() && metaSnap.data().seedStatus === 'cleared') {
+            return;
+          }
+        } catch {
+          // Lanjut cek periods jika meta belum ada
+        }
+      }
+
+      const periodsSnap = await getDocs(
+        query(collection(db, 'periods'), where('orgId', '==', ORG_ID))
+      );
+      if (!periodsSnap.empty) {
+        if (force) {
+          addToast(
+            'info',
+            'Database masih memiliki data periode. Bersihkan data terlebih dahulu jika ingin memuat ulang contoh.'
+          );
+        }
+        return;
+      }
+
+      const batch = writeBatch(db);
+      const now = serverTimestamp();
+
+      for (const p of INITIAL_SEED_DATA.periods) {
+        batch.set(doc(db, 'periods', p.id), {
+          orgId: ORG_ID,
+          nama: clamp(p.nama, 60),
+          tahunMulai: p.tahunMulai,
+          tahunSelesai: p.tahunSelesai,
+          status: p.status,
+          ketuaUmum: clamp(p.ketuaUmum, 100),
+          bendahara: clamp(p.bendahara, 100),
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+
+      for (const m of INITIAL_SEED_DATA.members) {
+        batch.set(doc(db, 'members', m.id), {
+          orgId: ORG_ID,
+          periodId: m.periodId,
+          nim: clamp(m.nim, 30),
+          nama: clamp(m.nama, 100),
+          angkatan: clamp(m.angkatan, 10),
+          divisi: clamp(m.divisi, 60),
+          jabatan: clamp(m.jabatan, 80),
+          status: m.status,
+          createdAt: now,
+          updatedAt: now,
+        });
+        batch.set(doc(db, 'members', m.id, 'private', 'contact'), {
+          kontak: clamp(m.kontak, 40),
+          updatedAt: now,
+        });
+      }
+
+      for (const a of INITIAL_SEED_DATA.activities) {
+        batch.set(doc(db, 'activities', a.id), {
+          orgId: ORG_ID,
+          periodId: a.periodId,
+          nama: clamp(a.nama, 160),
+          divisi: clamp(a.divisi, 60),
+          tanggal: a.tanggal,
+          penanggungJawab: clamp(a.penanggungJawab, 100),
+          status: a.status,
+          deskripsi: clamp(a.deskripsi, 1000),
+          isPublished: a.isPublished,
+          rabItems: a.rabItems.slice(0, 50),
+          createdByUid: fbUser.uid,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+
+      for (const r of INITIAL_SEED_DATA.fundRequests) {
+        const reqPayload: Record<string, unknown> = {
+          orgId: ORG_ID,
+          periodId: r.periodId,
+          activityId: r.activityId,
+          activityNama: clamp(r.activityNama, 160),
+          divisi: clamp(r.divisi, 60),
+          pengajuUid: 'seed-panitia',
+          pengajuNama: clamp(r.pengajuNama, 100),
+          tanggalPengajuan: r.tanggalPengajuan,
+          items: r.items.slice(0, 50),
+          totalNominal: r.totalNominal,
+          keterangan: clamp(r.keterangan, 600),
+          status: r.status,
+          createdAt: now,
+          updatedAt: now,
+        };
+        if (r.catatanPersetujuan) {
+          reqPayload.catatanPersetujuan = clamp(r.catatanPersetujuan, 600);
+        }
+        if (r.diprosesOlehId) {
+          reqPayload.diprosesOlehUid = r.diprosesOlehId;
+        }
+        if (r.diprosesOlehNama) {
+          reqPayload.diprosesOlehNama = clamp(r.diprosesOlehNama, 100);
+        }
+        if (r.tanggalDiproses) {
+          reqPayload.tanggalDiproses = r.tanggalDiproses;
+        }
+        if (r.dicairkanOlehNama) {
+          reqPayload.dicairkanOlehUid = 'seed-bendahara';
+          reqPayload.dicairkanOlehNama = clamp(r.dicairkanOlehNama, 100);
+        }
+        if (r.tanggalDicairkan) {
+          reqPayload.tanggalDicairkan = r.tanggalDicairkan;
+        }
+        if (r.cashTransactionId) {
+          reqPayload.cashTransactionId = r.cashTransactionId;
+        }
+        batch.set(doc(db, 'fundRequests', r.id), reqPayload);
+      }
+
+      for (const tx of INITIAL_SEED_DATA.cashTransactions) {
+        const txPayload: Record<string, unknown> = {
+          orgId: ORG_ID,
+          periodId: tx.periodId,
+          tipe: tx.tipe,
+          tanggal: tx.tanggal,
+          sumberAtauKeperluan: clamp(tx.sumberAtauKeperluan, 200),
+          kategori: clamp(tx.kategori, 80),
+          keterangan: clamp(tx.keterangan, 600),
+          nominal: tx.nominal,
+          dicatatOlehUid: fbUser.uid,
+          dicatatOlehNama: clamp(tx.dicatatOlehNama, 100),
+          createdAt: now,
+        };
+        if (tx.activityId) txPayload.activityId = tx.activityId;
+        if (tx.activityNama) txPayload.activityNama = clamp(tx.activityNama, 160);
+        if (tx.fundRequestId) txPayload.fundRequestId = tx.fundRequestId;
+        if (tx.buktiNotaDataUrl && tx.buktiNotaDataUrl.length <= 350000) {
+          txPayload.buktiNotaDataUrl = tx.buktiNotaDataUrl;
+        }
+        if (tx.buktiNamaFile) txPayload.buktiNamaFile = clamp(tx.buktiNamaFile, 160);
+        batch.set(doc(db, 'cashTransactions', tx.id), txPayload);
+      }
+
+      for (const exp of INITIAL_SEED_DATA.activityExpenses) {
+        const expPayload: Record<string, unknown> = {
+          orgId: ORG_ID,
+          periodId: exp.periodId,
+          activityId: exp.activityId,
+          tanggal: exp.tanggal,
+          keperluan: clamp(exp.keperluan, 200),
+          nominal: exp.nominal,
+          sumberDana: 'dana_dicairkan',
+          dicatatOlehUid: fbUser.uid,
+          dicatatOlehNama: clamp(exp.dicatatOlehNama, 100),
+          createdAt: now,
+        };
+        if (exp.buktiNotaDataUrl && exp.buktiNotaDataUrl.length <= 350000) {
+          expPayload.buktiNotaDataUrl = exp.buktiNotaDataUrl;
+        }
+        if (exp.buktiNamaFile) expPayload.buktiNamaFile = clamp(exp.buktiNamaFile, 160);
+        batch.set(doc(db, 'activityExpenses', exp.id), expPayload);
+      }
+
+      batch.set(doc(db, 'appMeta', 'seed'), {
+        orgId: ORG_ID,
+        seedStatus: 'seeded',
+        updatedAt: now,
+      });
+
+      await batch.commit();
+      addToast('success', 'Data awal organisasi HMPS SI berhasil dimuat ke Firestore.');
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.WRITE, 'periods/seed');
+      } catch (thrown) {
+        setFatalError(thrown as Error);
+      }
+    }
+  };
+
+  // Monitor Firebase Auth state & ensure user profile exists
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (fbUser) => {
+      setFirebaseUser(fbUser);
+      if (!fbUser) {
+        setCurrentUser(null);
+        setState(EMPTY_STATE);
+        setAuthLoading(false);
+        return;
+      }
+
+      try {
+        setDataLoading(true);
+        const userRef = doc(db, 'users', fbUser.uid);
+        const snap = await getDoc(userRef);
+
+        const isAdminEmail =
+          fbUser.emailVerified && fbUser.email === BOOTSTRAPPED_ADMIN_EMAIL;
+
+        let profile: UserAccount;
+        if (!snap.exists()) {
+          const role: Role = isAdminEmail ? 'admin' : 'anggota';
+          const nama = clamp(
+            fbUser.displayName || fbUser.email?.split('@')[0] || 'Pengurus HMPS SI',
+            100,
+            'Pengurus HMPS SI'
+          );
+          const divisi = isAdminEmail ? 'Kesekretariatan & Sistem' : 'Umum';
+          const jabatan = isAdminEmail ? 'Administrator Sistem' : 'Anggota Aktif';
+
+          const batch = writeBatch(db);
+          batch.set(userRef, {
+            uid: fbUser.uid,
+            nama,
+            role,
+            divisi,
+            jabatan,
+            aktif: true,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          batch.set(doc(db, 'users', fbUser.uid, 'private', 'info'), {
+            email: clamp(fbUser.email || '', 150),
+            nim: '-',
+            updatedAt: serverTimestamp(),
+          });
+          await batch.commit();
+
+          profile = {
+            id: fbUser.uid,
+            nama,
+            email: fbUser.email || '',
+            password: '',
+            nim: '-',
+            role,
+            divisi,
+            jabatan,
+            aktif: true,
+          };
+        } else {
+          const data = snap.data();
+          let email = fbUser.email || '';
+          let nim = '-';
+          try {
+            const privSnap = await getDoc(
+              doc(db, 'users', fbUser.uid, 'private', 'info')
+            );
+            if (privSnap.exists()) {
+              email = (privSnap.data().email as string) || email;
+              nim = (privSnap.data().nim as string) || '-';
+            }
+          } catch {
+            // Abaikan jika belum ada
+          }
+
+          const resolvedRole: Role = isAdminEmail
+            ? 'admin'
+            : data.role === 'admin'
+              ? 'anggota'
+              : (data.role as Role) || 'anggota';
+
+          profile = {
+            id: fbUser.uid,
+            nama: (data.nama as string) || fbUser.displayName || 'Pengurus',
+            email,
+            password: '',
+            nim,
+            role: resolvedRole,
+            divisi: (data.divisi as string) || 'Umum',
+            jabatan: (data.jabatan as string) || 'Anggota',
+            aktif: data.aktif !== false,
+          };
+        }
+
+        setCurrentUser(profile);
+        if (isAdminEmail) {
+          await seedFirestoreIfEmpty(fbUser);
+        }
+      } catch (err) {
+        try {
+          handleFirestoreError(err, OperationType.GET, `users/${fbUser.uid}`);
+        } catch (thrown) {
+          setFatalError(thrown as Error);
+        }
+      } finally {
+        setAuthLoading(false);
+        setDataLoading(false);
+      }
+    });
+
+    return () => unsub();
+  }, []);
+
+  // Attach Firestore realtime listeners ONLY when authenticated & profile ready
+  useEffect(() => {
+    if (!firebaseUser || !currentUser) return;
+
+    const unsubs: (() => void)[] = [];
+
+    const onSnapErr = (path: string) => (err: unknown) => {
+      try {
+        handleFirestoreError(err, OperationType.LIST, path);
+      } catch (thrown) {
+        setFatalError(thrown as Error);
+      }
+    };
+
+    // 1. Periods
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'periods'), where('orgId', '==', ORG_ID)),
+        (snap) => {
+          const list: Period[] = snap.docs.map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              nama: String(data.nama || ''),
+              tahunMulai: Number(data.tahunMulai || 2026),
+              tahunSelesai: Number(data.tahunSelesai || 2027),
+              status: (data.status as Period['status']) || 'arsip',
+              ketuaUmum: String(data.ketuaUmum || ''),
+              bendahara: String(data.bendahara || ''),
+            };
+          });
+          setState((prev) => ({ ...prev, periods: list }));
+        },
+        onSnapErr('periods')
+      )
+    );
+
+    // 2. Members
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'members'), where('orgId', '==', ORG_ID)),
+        (snap) => {
+          const list: Member[] = snap.docs.map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              periodId: String(data.periodId || ''),
+              nim: String(data.nim || ''),
+              nama: String(data.nama || ''),
+              angkatan: String(data.angkatan || ''),
+              divisi: String(data.divisi || ''),
+              jabatan: String(data.jabatan || ''),
+              status: (data.status as Member['status']) || 'Aktif',
+              kontak: '-',
+            };
+          });
+          setState((prev) => ({ ...prev, members: list }));
+        },
+        onSnapErr('members')
+      )
+    );
+
+    // 3. Activities
+    const canListAllActivities =
+      firebaseUser.email === BOOTSTRAPPED_ADMIN_EMAIL &&
+      firebaseUser.emailVerified;
+    const activitiesQuery = canListAllActivities
+      ? query(collection(db, 'activities'), where('orgId', '==', ORG_ID))
+      : query(
+          collection(db, 'activities'),
+          where('orgId', '==', ORG_ID),
+          where('isPublished', '==', true)
+        );
+    unsubs.push(
+      onSnapshot(
+        activitiesQuery,
+        (snap) => {
+          const list: Activity[] = snap.docs.map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              periodId: String(data.periodId || ''),
+              nama: String(data.nama || ''),
+              divisi: String(data.divisi || ''),
+              tanggal: String(data.tanggal || ''),
+              penanggungJawab: String(data.penanggungJawab || ''),
+              status: (data.status as Activity['status']) || 'Direncanakan',
+              deskripsi: String(data.deskripsi || ''),
+              isPublished: Boolean(data.isPublished),
+              rabItems: Array.isArray(data.rabItems) ? data.rabItems : [],
+              createdById: String(data.createdByUid || ''),
+            };
+          });
+          setState((prev) => ({ ...prev, activities: list }));
+        },
+        onSnapErr('activities')
+      )
+    );
+
+    // 4. Fund Requests (hanya selain anggota)
+    if (currentUser.role !== 'anggota') {
+      unsubs.push(
+        onSnapshot(
+          query(collection(db, 'fundRequests'), where('orgId', '==', ORG_ID)),
+          (snap) => {
+            const list: FundRequest[] = snap.docs.map((d) => {
+              const data = d.data();
+              return {
+                id: d.id,
+                periodId: String(data.periodId || ''),
+                activityId: String(data.activityId || ''),
+                activityNama: String(data.activityNama || ''),
+                divisi: String(data.divisi || ''),
+                pengajuId: String(data.pengajuUid || ''),
+                pengajuNama: String(data.pengajuNama || ''),
+                tanggalPengajuan: String(data.tanggalPengajuan || ''),
+                items: Array.isArray(data.items) ? data.items : [],
+                totalNominal: Number(data.totalNominal || 0),
+                keterangan: String(data.keterangan || ''),
+                status: (data.status as FundRequest['status']) || 'Menunggu',
+                catatanPersetujuan: data.catatanPersetujuan
+                  ? String(data.catatanPersetujuan)
+                  : undefined,
+                diprosesOlehId: data.diprosesOlehUid
+                  ? String(data.diprosesOlehUid)
+                  : undefined,
+                diprosesOlehNama: data.diprosesOlehNama
+                  ? String(data.diprosesOlehNama)
+                  : undefined,
+                tanggalDiproses: data.tanggalDiproses
+                  ? String(data.tanggalDiproses)
+                  : undefined,
+                dicairkanOlehUid: data.dicairkanOlehUid
+                  ? String(data.dicairkanOlehUid)
+                  : undefined,
+                dicairkanOlehNama: data.dicairkanOlehNama
+                  ? String(data.dicairkanOlehNama)
+                  : undefined,
+                tanggalDicairkan: data.tanggalDicairkan
+                  ? String(data.tanggalDicairkan)
+                  : undefined,
+                cashTransactionId: data.cashTransactionId
+                  ? String(data.cashTransactionId)
+                  : undefined,
+              };
+            });
+            setState((prev) => ({ ...prev, fundRequests: list }));
+          },
+          onSnapErr('fundRequests')
+        )
+      );
+    }
+
+    // 5. Cash Transactions
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'cashTransactions'), where('orgId', '==', ORG_ID)),
+        (snap) => {
+          const list: CashTransaction[] = snap.docs.map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              periodId: String(data.periodId || ''),
+              tipe: (data.tipe as CashTransaction['tipe']) || 'masuk',
+              tanggal: String(data.tanggal || ''),
+              sumberAtauKeperluan: String(data.sumberAtauKeperluan || ''),
+              kategori: String(data.kategori || ''),
+              keterangan: String(data.keterangan || ''),
+              nominal: Number(data.nominal || 0),
+              activityId: data.activityId ? String(data.activityId) : undefined,
+              activityNama: data.activityNama
+                ? String(data.activityNama)
+                : undefined,
+              fundRequestId: data.fundRequestId
+                ? String(data.fundRequestId)
+                : undefined,
+              buktiNotaDataUrl: data.buktiNotaDataUrl
+                ? String(data.buktiNotaDataUrl)
+                : undefined,
+              buktiNamaFile: data.buktiNamaFile
+                ? String(data.buktiNamaFile)
+                : undefined,
+              dicatatOlehId: String(data.dicatatOlehUid || ''),
+              dicatatOlehNama: String(data.dicatatOlehNama || ''),
+            };
+          });
+          setState((prev) => ({ ...prev, cashTransactions: list }));
+        },
+        onSnapErr('cashTransactions')
+      )
+    );
+
+    // 6. Activity Expenses
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'activityExpenses'), where('orgId', '==', ORG_ID)),
+        (snap) => {
+          const list: ActivityExpense[] = snap.docs.map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              periodId: String(data.periodId || ''),
+              activityId: String(data.activityId || ''),
+              tanggal: String(data.tanggal || ''),
+              keperluan: String(data.keperluan || ''),
+              nominal: Number(data.nominal || 0),
+              sumberDana:
+                (data.sumberDana as ActivityExpense['sumberDana']) ||
+                'dana_dicairkan',
+              buktiNotaDataUrl: data.buktiNotaDataUrl
+                ? String(data.buktiNotaDataUrl)
+                : undefined,
+              buktiNamaFile: data.buktiNamaFile
+                ? String(data.buktiNamaFile)
+                : undefined,
+              dicatatOlehId: String(data.dicatatOlehUid || ''),
+              dicatatOlehNama: String(data.dicatatOlehNama || ''),
+              cashTransactionId: data.cashTransactionId
+                ? String(data.cashTransactionId)
+                : undefined,
+            };
+          });
+          setState((prev) => ({ ...prev, activityExpenses: list }));
+        },
+        onSnapErr('activityExpenses')
+      )
+    );
+
+    // 7. Users list (hanya 1 akun Admin Utama yang dapat melihat semua user; lainnya hanya profil sendiri)
+    const usersQuery = canListAllActivities
+      ? collection(db, 'users')
+      : query(collection(db, 'users'), where('uid', '==', firebaseUser.uid));
+    unsubs.push(
+      onSnapshot(
+        usersQuery,
+        async (snap) => {
+          const list: UserAccount[] = await Promise.all(
+            snap.docs.map(async (d) => {
+              const data = d.data();
+              let email =
+                d.id === firebaseUser.uid ? firebaseUser.email || '' : 'Terisolasi';
+              let nim = '-';
+
+              if (canListAllActivities || d.id === firebaseUser.uid) {
+                try {
+                  const privSnap = await getDoc(
+                    doc(db, 'users', d.id, 'private', 'info')
+                  );
+                  if (privSnap.exists()) {
+                    email = String(privSnap.data().email || email);
+                    nim = String(privSnap.data().nim || '-');
+                  }
+                } catch {
+                  // Abaikan jika private/info belum tersedia
+                }
+              }
+
+              const resolvedRole: Role =
+                d.id === firebaseUser.uid && canListAllActivities
+                  ? 'admin'
+                  : data.role === 'admin'
+                    ? 'anggota'
+                    : (data.role as Role) || 'anggota';
+
+              return {
+                id: d.id,
+                nama: String(data.nama || ''),
+                email,
+                password: '',
+                nim,
+                role: resolvedRole,
+                divisi: String(data.divisi || ''),
+                jabatan: String(data.jabatan || ''),
+                aktif: data.aktif !== false,
+              };
+            })
+          );
+          setState((prev) => ({ ...prev, users: list }));
+          const self = list.find((u) => u.id === firebaseUser.uid);
+          if (self) {
+            setCurrentUser((prev) =>
+              prev ? { ...prev, ...self, email: prev.email || self.email } : self
+            );
+          }
+        },
+        onSnapErr('users')
+      )
+    );
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [firebaseUser, currentUser?.id, currentUser?.role]);
+
+  const loginWithGoogle = async () => {
+    try {
+      await signInWithPopup(auth, googleProvider);
+      setActiveTab('dashboard');
+      setGlobalSearch('');
+      addToast('success', 'Berhasil masuk ke sistem HMPS SI.');
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Gagal masuk dengan Google.';
+      addToast('error', `Login dibatalkan atau gagal: ${msg}`);
+    }
+  };
+
+  const logout = async () => {
+    await signOut(auth);
+    setGlobalSearch('');
+    addToast('info', 'Anda telah keluar dari sistem.');
+  };
+
+  const periodCashTransactions = useMemo(
+    () => state.cashTransactions.filter((t) => t.periodId === selectedPeriodId),
+    [state.cashTransactions, selectedPeriodId]
+  );
+
+  const periodActivities = useMemo(() => {
+    const list = state.activities.filter((a) => a.periodId === selectedPeriodId);
+    if (currentUser?.role === 'anggota') {
+      return list.filter((a) => a.isPublished);
+    }
+    return list;
+  }, [state.activities, selectedPeriodId, currentUser]);
+
+  const periodFundRequests = useMemo(
+    () => state.fundRequests.filter((r) => r.periodId === selectedPeriodId),
+    [state.fundRequests, selectedPeriodId]
+  );
+
+  const periodMembers = useMemo(
+    () => state.members.filter((m) => m.periodId === selectedPeriodId),
+    [state.members, selectedPeriodId]
+  );
+
+  const totalKasMasuk = useMemo(
+    () =>
+      periodCashTransactions
+        .filter((t) => t.tipe === 'masuk')
+        .reduce((acc, t) => acc + t.nominal, 0),
+    [periodCashTransactions]
+  );
+
+  const totalKasKeluar = useMemo(
+    () =>
+      periodCashTransactions
+        .filter((t) => t.tipe === 'keluar')
+        .reduce((acc, t) => acc + t.nominal, 0),
+    [periodCashTransactions]
+  );
+
+  const saldoKas = totalKasMasuk - totalKasKeluar;
+
+  const getActivityMetrics = (activityId: string): ActivityMetrics => {
+    const act = state.activities.find((a) => a.id === activityId);
+    const totalRab = act
+      ? act.rabItems.reduce((sum, item) => sum + item.jumlah * item.hargaSatuan, 0)
+      : 0;
+
+    const danaDicairkan = state.fundRequests
+      .filter((r) => r.activityId === activityId && r.status === 'Dicairkan')
+      .reduce((sum, r) => sum + r.totalNominal, 0);
+
+    const realisasiPengeluaran = state.activityExpenses
+      .filter((e) => e.activityId === activityId)
+      .reduce((sum, e) => sum + e.nominal, 0);
+
+    const sisaAnggaranRab = Math.max(0, totalRab - realisasiPengeluaran);
+    const sisaDanaCair = danaDicairkan - realisasiPengeluaran;
+    const serapanPersen =
+      totalRab > 0
+        ? Math.min(100, Math.round((realisasiPengeluaran / totalRab) * 100))
+        : 0;
+
+    return {
+      totalRab,
+      danaDicairkan,
+      realisasiPengeluaran,
+      sisaAnggaranRab,
+      sisaDanaCair,
+      serapanPersen,
+    };
+  };
+
+  // === Firestore Mutations ===
+  const saveActivity: AppContextValue['saveActivity'] = (activity) => {
+    if (!currentUser || !firebaseUser) return;
+    const cleanItems = activity.rabItems.slice(0, 50).map((item) => ({
+      id: item.id,
+      namaItem: clamp(item.namaItem, 120, 'Item'),
+      satuan: clamp(item.satuan, 30, 'Unit'),
+      jumlah: Math.max(1, Number(item.jumlah) || 1),
+      hargaSatuan: Math.max(0, Number(item.hargaSatuan) || 0),
+    }));
+
+    if (activity.id) {
+      const ref = doc(db, 'activities', activity.id);
+      void updateDoc(ref, {
+        periodId: activity.periodId,
+        nama: clamp(activity.nama, 160),
+        divisi: clamp(activity.divisi, 60),
+        tanggal: activity.tanggal,
+        penanggungJawab: clamp(activity.penanggungJawab, 100),
+        status: activity.status,
+        deskripsi: clamp(activity.deskripsi, 1000),
+        isPublished: Boolean(activity.isPublished),
+        rabItems: cleanItems,
+        updatedAt: serverTimestamp(),
+      })
+        .then(() => addToast('success', 'Kegiatan dan RAB berhasil diperbarui.'))
+        .catch((err) => {
+          try {
+            handleFirestoreError(err, OperationType.UPDATE, `activities/${activity.id}`);
+          } catch (thrown) {
+            setFatalError(thrown as Error);
+          }
+        });
+    } else {
+      const newId = `act-${Date.now()}`;
+      const ref = doc(db, 'activities', newId);
+      void setDoc(ref, {
+        orgId: ORG_ID,
+        periodId: activity.periodId,
+        nama: clamp(activity.nama, 160),
+        divisi: clamp(activity.divisi, 60),
+        tanggal: activity.tanggal,
+        penanggungJawab: clamp(activity.penanggungJawab, 100),
+        status: activity.status,
+        deskripsi: clamp(activity.deskripsi, 1000),
+        isPublished: Boolean(activity.isPublished),
+        rabItems: cleanItems,
+        createdByUid: firebaseUser.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+        .then(() => addToast('success', 'Kegiatan dan RAB baru tersimpan ke Firestore.'))
+        .catch((err) => {
+          try {
+            handleFirestoreError(err, OperationType.CREATE, `activities/${newId}`);
+          } catch (thrown) {
+            setFatalError(thrown as Error);
+          }
+        });
+    }
+  };
+
+  const deleteActivity = (activityId: string) => {
+    void deleteDoc(doc(db, 'activities', activityId))
+      .then(() => addToast('info', 'Kegiatan berhasil dihapus.'))
+      .catch((err) => {
+        try {
+          handleFirestoreError(err, OperationType.DELETE, `activities/${activityId}`);
+        } catch (thrown) {
+          setFatalError(thrown as Error);
+        }
+      });
+  };
+
+  const createFundRequest: AppContextValue['createFundRequest'] = (payload) => {
+    if (!currentUser || !firebaseUser) return false;
+    if (payload.totalNominal <= 0) {
+      addToast('error', 'Nominal pengajuan dana harus lebih dari Rp 0.');
+      return false;
+    }
+
+    const newId = `req-${Date.now()}`;
+    void setDoc(doc(db, 'fundRequests', newId), {
+      orgId: ORG_ID,
+      periodId: selectedPeriodId,
+      activityId: payload.activityId,
+      activityNama: clamp(payload.activityNama, 160),
+      divisi: clamp(payload.divisi, 60),
+      pengajuUid: firebaseUser.uid,
+      pengajuNama: clamp(currentUser.nama, 100),
+      tanggalPengajuan: getTodayISO(),
+      items: payload.items.slice(0, 50),
+      totalNominal: payload.totalNominal,
+      keterangan: clamp(payload.keterangan, 600),
+      status: 'Menunggu',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+      .then(() =>
+        addToast('success', 'Pengajuan dana berhasil dikirim ke Firestore.')
+      )
+      .catch((err) => {
+        try {
+          handleFirestoreError(err, OperationType.CREATE, `fundRequests/${newId}`);
+        } catch (thrown) {
+          setFatalError(thrown as Error);
+        }
+      });
+    return true;
+  };
+
+  const processFundRequest: AppContextValue['processFundRequest'] = (
+    requestId,
+    decision,
+    catatan
+  ) => {
+    if (!currentUser || !firebaseUser) return false;
+    if (currentUser.role !== 'ketua_umum') {
+      addToast(
+        'error',
+        'Hanya Ketua Umum yang berhak menyetujui atau menolak pengajuan dana.'
+      );
+      return false;
+    }
+
+    const req = state.fundRequests.find((r) => r.id === requestId);
+    if (!req) return false;
+
+    if (req.pengajuId === firebaseUser.uid) {
+      addToast(
+        'error',
+        'Akses ditolak: Pengaju dana tidak diperbolehkan menyetujui pengajuannya sendiri.'
+      );
+      return false;
+    }
+
+    if (req.status !== 'Menunggu') {
+      addToast('error', 'Pengajuan ini sudah diproses sebelumnya.');
+      return false;
+    }
+
+    if (decision === 'Ditolak' && !catatan.trim()) {
+      addToast('error', 'Harap sertakan catatan alasan penolakan.');
+      return false;
+    }
+
+    void updateDoc(doc(db, 'fundRequests', requestId), {
+      status: decision,
+      catatanPersetujuan: clamp(
+        catatan.trim() || 'Disetujui oleh Ketua Umum.',
+        600
+      ),
+      diprosesOlehUid: firebaseUser.uid,
+      diprosesOlehNama: clamp(currentUser.nama, 100),
+      tanggalDiproses: getTodayISO(),
+      updatedAt: serverTimestamp(),
+    })
+      .then(() =>
+        addToast(
+          decision === 'Disetujui' ? 'success' : 'info',
+          decision === 'Disetujui'
+            ? 'Pengajuan dana disetujui. Menunggu pencairan Bendahara.'
+            : 'Pengajuan dana ditolak dengan catatan evaluasi.'
+        )
+      )
+      .catch((err) => {
+        try {
+          handleFirestoreError(err, OperationType.UPDATE, `fundRequests/${requestId}`);
+        } catch (thrown) {
+          setFatalError(thrown as Error);
+        }
+      });
+
+    return true;
+  };
+
+  const disburseFundRequest: AppContextValue['disburseFundRequest'] = (
+    requestId,
+    tanggalDicairkan,
+    keteranganTambahan
+  ) => {
+    if (!currentUser || !firebaseUser) return false;
+    if (currentUser.role !== 'bendahara') {
+      addToast('error', 'Hanya Bendahara yang berhak mencairkan dana.');
+      return false;
+    }
+
+    const req = state.fundRequests.find((r) => r.id === requestId);
+    if (!req || req.status !== 'Disetujui') {
+      addToast('error', 'Hanya pengajuan Disetujui yang dapat dicairkan.');
+      return false;
+    }
+
+    if (req.pengajuId === firebaseUser.uid) {
+      addToast('error', 'Pengaju dana tidak dapat mencairkan pengajuannya sendiri.');
+      return false;
+    }
+
+    const txId = `tx-out-${Date.now()}`;
+    const tgl = tanggalDicairkan || getTodayISO();
+    const batch = writeBatch(db);
+
+    batch.set(doc(db, 'cashTransactions', txId), {
+      orgId: ORG_ID,
+      periodId: req.periodId,
+      tipe: 'keluar',
+      tanggal: tgl,
+      sumberAtauKeperluan: clamp(`Pencairan Dana: ${req.activityNama}`, 200),
+      kategori: 'Pencairan Dana Kegiatan',
+      keterangan: clamp(
+        keteranganTambahan?.trim() ||
+          `Pencairan pengajuan dana (${req.pengajuNama}) — ${req.keterangan}`,
+        600
+      ),
+      nominal: req.totalNominal,
+      activityId: req.activityId,
+      activityNama: clamp(req.activityNama, 160),
+      fundRequestId: req.id,
+      dicatatOlehUid: firebaseUser.uid,
+      dicatatOlehNama: clamp(currentUser.nama, 100),
+      createdAt: serverTimestamp(),
+    });
+
+    batch.update(doc(db, 'fundRequests', requestId), {
+      status: 'Dicairkan',
+      dicairkanOlehUid: firebaseUser.uid,
+      dicairkanOlehNama: clamp(currentUser.nama, 100),
+      tanggalDicairkan: tgl,
+      cashTransactionId: txId,
+      updatedAt: serverTimestamp(),
+    });
+
+    void batch
+      .commit()
+      .then(() =>
+        addToast(
+          'success',
+          'Dana berhasil dicairkan dan otomatis tercatat sebagai Kas Keluar.'
+        )
+      )
+      .catch((err) => {
+        try {
+          handleFirestoreError(err, OperationType.WRITE, `fundRequests/${requestId}`);
+        } catch (thrown) {
+          setFatalError(thrown as Error);
+        }
+      });
+
+    return true;
+  };
+
+  const addCashTransaction: AppContextValue['addCashTransaction'] = (payload) => {
+    if (!currentUser || !firebaseUser) return false;
+    if (payload.nominal <= 0) {
+      addToast('error', 'Nominal transaksi harus lebih dari Rp 0.');
+      return false;
+    }
+
+    const txId = `tx-${payload.tipe}-${Date.now()}`;
+    const batch = writeBatch(db);
+
+    const txDoc: Record<string, unknown> = {
+      orgId: ORG_ID,
+      periodId: payload.periodId,
+      tipe: payload.tipe,
+      tanggal: payload.tanggal,
+      sumberAtauKeperluan: clamp(payload.sumberAtauKeperluan, 200),
+      kategori: clamp(payload.kategori, 80),
+      keterangan: clamp(payload.keterangan, 600),
+      nominal: payload.nominal,
+      dicatatOlehUid: firebaseUser.uid,
+      dicatatOlehNama: clamp(currentUser.nama, 100),
+      createdAt: serverTimestamp(),
+    };
+    if (payload.activityId) txDoc.activityId = payload.activityId;
+    if (payload.activityNama) {
+      txDoc.activityNama = clamp(payload.activityNama, 160);
+    }
+    if (payload.buktiNotaDataUrl && payload.buktiNotaDataUrl.length <= 350000) {
+      txDoc.buktiNotaDataUrl = payload.buktiNotaDataUrl;
+    }
+    if (payload.buktiNamaFile) {
+      txDoc.buktiNamaFile = clamp(payload.buktiNamaFile, 160);
+    }
+
+    batch.set(doc(db, 'cashTransactions', txId), txDoc);
+
+    if (payload.tipe === 'keluar' && payload.activityId) {
+      const expId = `exp-${Date.now()}`;
+      const expDoc: Record<string, unknown> = {
+        orgId: ORG_ID,
+        periodId: payload.periodId,
+        activityId: payload.activityId,
+        tanggal: payload.tanggal,
+        keperluan: clamp(payload.sumberAtauKeperluan, 200),
+        nominal: payload.nominal,
+        sumberDana: 'kas_langsung',
+        dicatatOlehUid: firebaseUser.uid,
+        dicatatOlehNama: clamp(currentUser.nama, 100),
+        cashTransactionId: txId,
+        createdAt: serverTimestamp(),
+      };
+      if (payload.buktiNotaDataUrl && payload.buktiNotaDataUrl.length <= 350000) {
+        expDoc.buktiNotaDataUrl = payload.buktiNotaDataUrl;
+      }
+      if (payload.buktiNamaFile) {
+        expDoc.buktiNamaFile = clamp(payload.buktiNamaFile, 160);
+      }
+      batch.set(doc(db, 'activityExpenses', expId), expDoc);
+    }
+
+    void batch
+      .commit()
+      .then(() =>
+        addToast(
+          'success',
+          payload.tipe === 'masuk'
+            ? 'Transaksi Kas Masuk tersimpan di Firestore.'
+            : 'Transaksi Kas Keluar tersimpan di Firestore.'
+        )
+      )
+      .catch((err) => {
+        try {
+          handleFirestoreError(err, OperationType.CREATE, `cashTransactions/${txId}`);
+        } catch (thrown) {
+          setFatalError(thrown as Error);
+        }
+      });
+
+    return true;
+  };
+
+  const deleteFundRequest = (requestId: string) => {
+    if (!isSuperAdmin) {
+      addToast('error', 'Hanya Admin Utama yang dapat menghapus pengajuan dana.');
+      return;
+    }
+    void deleteDoc(doc(db, 'fundRequests', requestId))
+      .then(() => addToast('info', 'Data pengajuan dana berhasil dihapus.'))
+      .catch((err) => {
+        try {
+          handleFirestoreError(err, OperationType.DELETE, `fundRequests/${requestId}`);
+        } catch (thrown) {
+          setFatalError(thrown as Error);
+        }
+      });
+  };
+
+  const deleteCashTransaction = (txId: string) => {
+    const tx = state.cashTransactions.find((t) => t.id === txId);
+    if (!isSuperAdmin && currentUser?.role !== 'bendahara') {
+      addToast('error', 'Hanya Bendahara atau Admin Utama yang dapat menghapus transaksi kas.');
+      return;
+    }
+    if (!isSuperAdmin && tx?.fundRequestId) {
+      addToast('error', 'Transaksi kas hasil pencairan hanya dapat dihapus oleh Admin Utama.');
+      return;
+    }
+
+    const linkedExps = state.activityExpenses.filter(
+      (e) => e.cashTransactionId === txId
+    );
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'cashTransactions', txId));
+    linkedExps.forEach((e) => {
+      batch.delete(doc(db, 'activityExpenses', e.id));
+    });
+
+    void batch
+      .commit()
+      .then(() => addToast('info', 'Catatan transaksi kas dihapus.'))
+      .catch((err) => {
+        try {
+          handleFirestoreError(err, OperationType.DELETE, `cashTransactions/${txId}`);
+        } catch (thrown) {
+          setFatalError(thrown as Error);
+        }
+      });
+  };
+
+  const deleteActivityExpense = (expenseId: string) => {
+    const exp = state.activityExpenses.find((e) => e.id === expenseId);
+    if (!exp) return;
+    const canDelete =
+      isSuperAdmin ||
+      currentUser?.role === 'bendahara' ||
+      (currentUser?.role === 'ketua_panitia' && exp.dicatatOlehId === firebaseUser?.uid);
+    if (!canDelete) {
+      addToast('error', 'Anda tidak memiliki izin untuk menghapus pengeluaran ini.');
+      return;
+    }
+
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'activityExpenses', expenseId));
+    if (exp.cashTransactionId && (isSuperAdmin || currentUser?.role === 'bendahara')) {
+      batch.delete(doc(db, 'cashTransactions', exp.cashTransactionId));
+    }
+
+    void batch
+      .commit()
+      .then(() => addToast('info', 'Catatan pengeluaran dan bukti nota berhasil dihapus.'))
+      .catch((err) => {
+        try {
+          handleFirestoreError(err, OperationType.DELETE, `activityExpenses/${expenseId}`);
+        } catch (thrown) {
+          setFatalError(thrown as Error);
+        }
+      });
+  };
+
+  const addActivityExpense: AppContextValue['addActivityExpense'] = (payload) => {
+    if (!currentUser || !firebaseUser) return false;
+    if (payload.nominal <= 0) {
+      addToast('error', 'Nominal pengeluaran harus lebih dari Rp 0.');
+      return false;
+    }
+
+    const expId = `exp-${Date.now()}`;
+    const act = state.activities.find((a) => a.id === payload.activityId);
+    const batch = writeBatch(db);
+    let txId: string | undefined;
+
+    if (payload.sumberDana === 'kas_langsung') {
+      txId = `tx-out-${Date.now()}`;
+      const txDoc: Record<string, unknown> = {
+        orgId: ORG_ID,
+        periodId: selectedPeriodId,
+        tipe: 'keluar',
+        tanggal: payload.tanggal,
+        sumberAtauKeperluan: clamp(payload.keperluan, 200),
+        kategori: 'Pengeluaran Kegiatan',
+        keterangan: clamp(`Pengeluaran langsung kegiatan ${act?.nama || ''}`, 600),
+        nominal: payload.nominal,
+        activityId: payload.activityId,
+        activityNama: clamp(act?.nama || 'Kegiatan', 160),
+        dicatatOlehUid: firebaseUser.uid,
+        dicatatOlehNama: clamp(currentUser.nama, 100),
+        createdAt: serverTimestamp(),
+      };
+      if (payload.buktiNotaDataUrl && payload.buktiNotaDataUrl.length <= 350000) {
+        txDoc.buktiNotaDataUrl = payload.buktiNotaDataUrl;
+      }
+      if (payload.buktiNamaFile) {
+        txDoc.buktiNamaFile = clamp(payload.buktiNamaFile, 160);
+      }
+      batch.set(doc(db, 'cashTransactions', txId), txDoc);
+    }
+
+    const expDoc: Record<string, unknown> = {
+      orgId: ORG_ID,
+      periodId: selectedPeriodId,
+      activityId: payload.activityId,
+      tanggal: payload.tanggal,
+      keperluan: clamp(payload.keperluan, 200),
+      nominal: payload.nominal,
+      sumberDana: payload.sumberDana,
+      dicatatOlehUid: firebaseUser.uid,
+      dicatatOlehNama: clamp(currentUser.nama, 100),
+      createdAt: serverTimestamp(),
+    };
+    if (payload.buktiNotaDataUrl && payload.buktiNotaDataUrl.length <= 350000) {
+      expDoc.buktiNotaDataUrl = payload.buktiNotaDataUrl;
+    }
+    if (payload.buktiNamaFile) {
+      expDoc.buktiNamaFile = clamp(payload.buktiNamaFile, 160);
+    }
+    if (txId) expDoc.cashTransactionId = txId;
+
+    batch.set(doc(db, 'activityExpenses', expId), expDoc);
+
+    void batch
+      .commit()
+      .then(() =>
+        addToast('success', 'Pengeluaran kegiatan dan foto nota tersimpan di Firestore.')
+      )
+      .catch((err) => {
+        try {
+          handleFirestoreError(err, OperationType.CREATE, `activityExpenses/${expId}`);
+        } catch (thrown) {
+          setFatalError(thrown as Error);
+        }
+      });
+
+    return true;
+  };
+
+  const savePeriod: AppContextValue['savePeriod'] = (period) => {
+    if (period.id) {
+      void updateDoc(doc(db, 'periods', period.id), {
+        nama: clamp(period.nama, 60),
+        tahunMulai: Number(period.tahunMulai),
+        tahunSelesai: Number(period.tahunSelesai),
+        status: period.status,
+        ketuaUmum: clamp(period.ketuaUmum, 100),
+        bendahara: clamp(period.bendahara, 100),
+        updatedAt: serverTimestamp(),
+      })
+        .then(() => addToast('success', 'Data periode kepengurusan diperbarui.'))
+        .catch((err) => {
+          try {
+            handleFirestoreError(err, OperationType.UPDATE, `periods/${period.id}`);
+          } catch (thrown) {
+            setFatalError(thrown as Error);
+          }
+        });
+    } else {
+      const newId = `per-${Date.now()}`;
+      const batch = writeBatch(db);
+      if (period.status === 'aktif') {
+        state.periods.forEach((p) => {
+          if (p.status === 'aktif') {
+            batch.update(doc(db, 'periods', p.id), {
+              status: 'arsip',
+              updatedAt: serverTimestamp(),
+            });
+          }
+        });
+      }
+      batch.set(doc(db, 'periods', newId), {
+        orgId: ORG_ID,
+        nama: clamp(period.nama, 60),
+        tahunMulai: Number(period.tahunMulai),
+        tahunSelesai: Number(period.tahunSelesai),
+        status: period.status,
+        ketuaUmum: clamp(period.ketuaUmum, 100),
+        bendahara: clamp(period.bendahara, 100),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      void batch
+        .commit()
+        .then(() => {
+          if (period.status === 'aktif') setSelectedPeriodId(newId);
+          addToast('success', 'Periode kepengurusan baru berhasil ditambahkan.');
+        })
+        .catch((err) => {
+          try {
+            handleFirestoreError(err, OperationType.CREATE, `periods/${newId}`);
+          } catch (thrown) {
+            setFatalError(thrown as Error);
+          }
+        });
+    }
+  };
+
+  const activatePeriod = (periodId: string) => {
+    const batch = writeBatch(db);
+    state.periods.forEach((p) => {
+      batch.update(doc(db, 'periods', p.id), {
+        status: p.id === periodId ? 'aktif' : 'arsip',
+        updatedAt: serverTimestamp(),
+      });
+    });
+
+    void batch
+      .commit()
+      .then(() => {
+        setSelectedPeriodId(periodId);
+        addToast('success', 'Periode aktif berhasil diubah.');
+      })
+      .catch((err) => {
+        try {
+          handleFirestoreError(err, OperationType.UPDATE, `periods/${periodId}`);
+        } catch (thrown) {
+          setFatalError(thrown as Error);
+        }
+      });
+  };
+
+  const saveMember: AppContextValue['saveMember'] = (member) => {
+    const batch = writeBatch(db);
+    if (member.id) {
+      batch.update(doc(db, 'members', member.id), {
+        periodId: member.periodId,
+        nim: clamp(member.nim, 30),
+        nama: clamp(member.nama, 100),
+        angkatan: clamp(member.angkatan, 10),
+        divisi: clamp(member.divisi, 60),
+        jabatan: clamp(member.jabatan, 80),
+        status: member.status,
+        updatedAt: serverTimestamp(),
+      });
+      batch.set(doc(db, 'members', member.id, 'private', 'contact'), {
+        kontak: clamp(member.kontak || '-', 40),
+        updatedAt: serverTimestamp(),
+      });
+      void batch
+        .commit()
+        .then(() => addToast('success', 'Data anggota berhasil diperbarui.'))
+        .catch((err) => {
+          try {
+            handleFirestoreError(err, OperationType.UPDATE, `members/${member.id}`);
+          } catch (thrown) {
+            setFatalError(thrown as Error);
+          }
+        });
+    } else {
+      const newId = `mbr-${Date.now()}`;
+      batch.set(doc(db, 'members', newId), {
+        orgId: ORG_ID,
+        periodId: member.periodId,
+        nim: clamp(member.nim, 30),
+        nama: clamp(member.nama, 100),
+        angkatan: clamp(member.angkatan, 10),
+        divisi: clamp(member.divisi, 60),
+        jabatan: clamp(member.jabatan, 80),
+        status: member.status,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      batch.set(doc(db, 'members', newId, 'private', 'contact'), {
+        kontak: clamp(member.kontak || '-', 40),
+        updatedAt: serverTimestamp(),
+      });
+      void batch
+        .commit()
+        .then(() => addToast('success', 'Anggota baru berhasil ditambahkan.'))
+        .catch((err) => {
+          try {
+            handleFirestoreError(err, OperationType.CREATE, `members/${newId}`);
+          } catch (thrown) {
+            setFatalError(thrown as Error);
+          }
+        });
+    }
+  };
+
+  const deletePeriod = (periodId: string) => {
+    if (!isSuperAdmin) {
+      addToast('error', 'Hanya Admin Utama yang dapat menghapus periode kepengurusan.');
+      return;
+    }
+    void deleteDoc(doc(db, 'periods', periodId))
+      .then(() => {
+        if (selectedPeriodId === periodId) {
+          const next = state.periods.find((p) => p.id !== periodId);
+          setSelectedPeriodId(next?.id || '');
+        }
+        addToast('info', 'Periode kepengurusan berhasil dihapus.');
+      })
+      .catch((err) => {
+        try {
+          handleFirestoreError(err, OperationType.DELETE, `periods/${periodId}`);
+        } catch (thrown) {
+          setFatalError(thrown as Error);
+        }
+      });
+  };
+
+  const deleteMember = (memberId: string) => {
+    if (!isSuperAdmin) {
+      addToast('error', 'Hanya Admin Utama yang dapat menghapus data anggota.');
+      return;
+    }
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'members', memberId));
+    batch.delete(doc(db, 'members', memberId, 'private', 'contact'));
+    void batch
+      .commit()
+      .then(() => addToast('info', 'Data anggota berhasil dihapus.'))
+      .catch((err) => {
+        try {
+          handleFirestoreError(err, OperationType.DELETE, `members/${memberId}`);
+        } catch (thrown) {
+          setFatalError(thrown as Error);
+        }
+      });
+  };
+
+  const saveUser: AppContextValue['saveUser'] = (user) => {
+    if (!isSuperAdmin || !firebaseUser) {
+      addToast('error', 'Hanya Admin Utama yang dapat mengubah data dan peran pengguna.');
+      return;
+    }
+    if (user.id) {
+      const isSelf = user.id === firebaseUser.uid;
+      if (!isSelf && user.role === 'admin') {
+        addToast(
+          'error',
+          'Peran Admin hanya diperuntukkan bagi 1 akun pengendali utama.'
+        );
+        return;
+      }
+
+      const safeRole: Role = isSelf ? 'admin' : user.role;
+      const safeAktif = isSelf ? true : user.aktif;
+
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'users', user.id), {
+        nama: clamp(user.nama, 100),
+        role: safeRole,
+        divisi: clamp(user.divisi, 60),
+        jabatan: clamp(user.jabatan, 80),
+        aktif: safeAktif,
+        updatedAt: serverTimestamp(),
+      });
+      batch.set(doc(db, 'users', user.id, 'private', 'info'), {
+        email: clamp(user.email, 150),
+        nim: clamp(user.nim || '-', 30),
+        updatedAt: serverTimestamp(),
+      });
+      void batch
+        .commit()
+        .then(() => addToast('success', 'Data akun pengguna diperbarui.'))
+        .catch((err) => {
+          try {
+            handleFirestoreError(err, OperationType.UPDATE, `users/${user.id}`);
+          } catch (thrown) {
+            setFatalError(thrown as Error);
+          }
+        });
+    } else {
+      addToast(
+        'info',
+        'Pengguna baru akan otomatis terdaftar saat login pertama dengan Google, lalu Admin Utama dapat mengatur perannya di tabel ini.'
+      );
+    }
+  };
+
+  const toggleUserRole = (userId: string, role: Role) => {
+    if (!isSuperAdmin || !firebaseUser) {
+      addToast('error', 'Hanya Admin Utama yang dapat mengubah peran pengguna.');
+      return;
+    }
+    if (userId === firebaseUser.uid) {
+      addToast('error', 'Peran Admin Utama tidak dapat diubah.');
+      return;
+    }
+    if (role === 'admin') {
+      addToast(
+        'error',
+        'Peran Admin hanya diperuntukkan bagi 1 akun pengendali utama.'
+      );
+      return;
+    }
+
+    void updateDoc(doc(db, 'users', userId), {
+      role,
+      updatedAt: serverTimestamp(),
+    })
+      .then(() => addToast('success', 'Peran pengguna berhasil diperbarui.'))
+      .catch((err) => {
+        try {
+          handleFirestoreError(err, OperationType.UPDATE, `users/${userId}`);
+        } catch (thrown) {
+          setFatalError(thrown as Error);
+        }
+      });
+  };
+
+  const resetDemoData = () => {
+    if (!firebaseUser || !isSuperAdmin) {
+      addToast('error', 'Hanya Admin Utama yang dapat memuat ulang data awal.');
+      return;
+    }
+    void seedFirestoreIfEmpty(firebaseUser, true);
+  };
+
+  const clearAllData = async (mode: 'dummy_only' | 'all_data'): Promise<boolean> => {
+    if (!firebaseUser || !isSuperAdmin) {
+      addToast('error', 'Hanya Admin Utama yang dapat membersihkan data.');
+      return false;
+    }
+
+    try {
+      const dummyIds = {
+        periods: new Set(INITIAL_SEED_DATA.periods.map((p) => p.id)),
+        members: new Set(INITIAL_SEED_DATA.members.map((m) => m.id)),
+        activities: new Set(INITIAL_SEED_DATA.activities.map((a) => a.id)),
+        fundRequests: new Set(INITIAL_SEED_DATA.fundRequests.map((r) => r.id)),
+        cashTransactions: new Set(INITIAL_SEED_DATA.cashTransactions.map((t) => t.id)),
+        activityExpenses: new Set(INITIAL_SEED_DATA.activityExpenses.map((e) => e.id)),
+      };
+
+      const targetCols = [
+        'activityExpenses',
+        'cashTransactions',
+        'fundRequests',
+        'activities',
+        'members',
+        'periods',
+      ] as const;
+
+      const refsToDelete: ReturnType<typeof doc>[] = [];
+
+      for (const colName of targetCols) {
+        const snap = await getDocs(
+          query(collection(db, colName), where('orgId', '==', ORG_ID))
+        );
+        snap.docs.forEach((d) => {
+          if (mode === 'all_data' || dummyIds[colName].has(d.id)) {
+            refsToDelete.push(doc(db, colName, d.id));
+            if (colName === 'members') {
+              refsToDelete.push(doc(db, 'members', d.id, 'private', 'contact'));
+            }
+          }
+        });
+      }
+
+      const CHUNK_SIZE = 400;
+      for (let i = 0; i < refsToDelete.length; i += CHUNK_SIZE) {
+        const chunk = refsToDelete.slice(i, i + CHUNK_SIZE);
+        const batch = writeBatch(db);
+        chunk.forEach((ref) => batch.delete(ref));
+        if (i + CHUNK_SIZE >= refsToDelete.length) {
+          batch.set(doc(db, 'appMeta', 'seed'), {
+            orgId: ORG_ID,
+            seedStatus: 'cleared',
+            updatedAt: serverTimestamp(),
+          });
+        }
+        await batch.commit();
+      }
+
+      if (refsToDelete.length === 0) {
+        await setDoc(doc(db, 'appMeta', 'seed'), {
+          orgId: ORG_ID,
+          seedStatus: 'cleared',
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      addToast(
+        'success',
+        mode === 'dummy_only'
+          ? 'Seluruh data contoh (dummy) berhasil dibersihkan dari Firestore.'
+          : 'Seluruh data operasional berhasil dikosongkan. Akun pengguna tetap aman.'
+      );
+      return true;
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.DELETE, 'clearAllData');
+      } catch (thrown) {
+        setFatalError(thrown as Error);
+      }
+      return false;
+    }
+  };
+
+  return (
+    <AppContext.Provider
+      value={{
+        state,
+        authLoading,
+        dataLoading,
+        firebaseUser,
+        currentUser,
+        isSuperAdmin,
+        activeTab,
+        setActiveTab,
+        selectedPeriodId,
+        setSelectedPeriodId,
+        activePeriod,
+        selectedPeriod,
+        globalSearch,
+        setGlobalSearch,
+        toasts,
+        addToast,
+        dismissToast,
+        loginWithGoogle,
+        logout,
+        periodCashTransactions,
+        periodActivities,
+        periodFundRequests,
+        periodMembers,
+        totalKasMasuk,
+        totalKasKeluar,
+        saldoKas,
+        getActivityMetrics,
+        saveActivity,
+        deleteActivity,
+        createFundRequest,
+        processFundRequest,
+        disburseFundRequest,
+        deleteFundRequest,
+        addCashTransaction,
+        deleteCashTransaction,
+        addActivityExpense,
+        deleteActivityExpense,
+        savePeriod,
+        activatePeriod,
+        deletePeriod,
+        saveMember,
+        deleteMember,
+        saveUser,
+        toggleUserRole,
+        resetDemoData,
+        clearAllData,
+        clearModalOpen,
+        setClearModalOpen,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+}
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}

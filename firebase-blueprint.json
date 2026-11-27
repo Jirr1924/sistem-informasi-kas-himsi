@@ -1,0 +1,532 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil non-PII dan peran pengguna dalam sistem HMPS SI.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nama": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "ketua_umum", "bendahara", "ketua_panitia", "anggota"]
+        },
+        "divisi": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "jabatan": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "aktif": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "nama", "role", "divisi", "jabatan", "aktif", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Data PII pengguna (email, NIM) yang terisolasi.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150
+        },
+        "nim": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "nim", "updatedAt"]
+    },
+    "Period": {
+      "title": "Period",
+      "description": "Periode kepengurusan HMPS SI.",
+      "type": "object",
+      "properties": {
+        "orgId": {
+          "type": "string",
+          "pattern": "^hmps-si$"
+        },
+        "nama": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 60
+        },
+        "tahunMulai": {
+          "type": "number"
+        },
+        "tahunSelesai": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["aktif", "arsip"]
+        },
+        "ketuaUmum": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "bendahara": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["orgId", "nama", "tahunMulai", "tahunSelesai", "status", "ketuaUmum", "bendahara", "createdAt", "updatedAt"]
+    },
+    "Member": {
+      "title": "Member",
+      "description": "Data anggota dan pengurus HMPS SI per periode (tanpa PII kontak).",
+      "type": "object",
+      "properties": {
+        "orgId": {
+          "type": "string",
+          "pattern": "^hmps-si$"
+        },
+        "periodId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nim": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "nama": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "angkatan": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "divisi": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "jabatan": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Aktif", "Nonaktif"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["orgId", "periodId", "nim", "nama", "angkatan", "divisi", "jabatan", "status", "createdAt", "updatedAt"]
+    },
+    "MemberPrivateContact": {
+      "title": "MemberPrivateContact",
+      "description": "Kontak pribadi anggota yang dibatasi hanya untuk Admin/Pengurus.",
+      "type": "object",
+      "properties": {
+        "kontak": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["kontak", "updatedAt"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Kegiatan organisasi beserta item RAB.",
+      "type": "object",
+      "properties": {
+        "orgId": {
+          "type": "string",
+          "pattern": "^hmps-si$"
+        },
+        "periodId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nama": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "divisi": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "tanggal": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "penanggungJawab": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Direncanakan", "Berjalan", "Selesai"]
+        },
+        "deskripsi": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "rabItems": {
+          "type": "array"
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["orgId", "periodId", "nama", "divisi", "tanggal", "penanggungJawab", "status", "deskripsi", "isPublished", "rabItems", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "FundRequest": {
+      "title": "FundRequest",
+      "description": "Pengajuan dana kegiatan oleh panitia/divisi dengan alur persetujuan berjenjang.",
+      "type": "object",
+      "properties": {
+        "orgId": {
+          "type": "string",
+          "pattern": "^hmps-si$"
+        },
+        "periodId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activityId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activityNama": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "divisi": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "pengajuUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pengajuNama": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "tanggalPengajuan": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "items": {
+          "type": "array"
+        },
+        "totalNominal": {
+          "type": "number"
+        },
+        "keterangan": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Menunggu", "Disetujui", "Ditolak", "Dicairkan"]
+        },
+        "catatanPersetujuan": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "diprosesOlehUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "diprosesOlehNama": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "tanggalDiproses": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "dicairkanOlehUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "dicairkanOlehNama": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "tanggalDicairkan": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "cashTransactionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["orgId", "periodId", "activityId", "activityNama", "divisi", "pengajuUid", "pengajuNama", "tanggalPengajuan", "items", "totalNominal", "keterangan", "status", "createdAt", "updatedAt"]
+    },
+    "CashTransaction": {
+      "title": "CashTransaction",
+      "description": "Transaksi kas masuk dan kas keluar organisasi.",
+      "type": "object",
+      "properties": {
+        "orgId": {
+          "type": "string",
+          "pattern": "^hmps-si$"
+        },
+        "periodId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tipe": {
+          "type": "string",
+          "enum": ["masuk", "keluar"]
+        },
+        "tanggal": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "sumberAtauKeperluan": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "kategori": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "keterangan": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "nominal": {
+          "type": "number"
+        },
+        "activityId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "activityNama": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "fundRequestId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "buktiNotaDataUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "buktiNamaFile": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "dicatatOlehUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dicatatOlehNama": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["orgId", "periodId", "tipe", "tanggal", "sumberAtauKeperluan", "kategori", "keterangan", "nominal", "dicatatOlehUid", "dicatatOlehNama", "createdAt"]
+    },
+    "ActivityExpense": {
+      "title": "ActivityExpense",
+      "description": "Realisasi pengeluaran per kegiatan beserta foto nota.",
+      "type": "object",
+      "properties": {
+        "orgId": {
+          "type": "string",
+          "pattern": "^hmps-si$"
+        },
+        "periodId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activityId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tanggal": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "keperluan": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "nominal": {
+          "type": "number"
+        },
+        "sumberDana": {
+          "type": "string",
+          "enum": ["dana_dicairkan", "kas_langsung"]
+        },
+        "buktiNotaDataUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "buktiNamaFile": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "dicatatOlehUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dicatatOlehNama": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "cashTransactionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["orgId", "periodId", "activityId", "tanggal", "keperluan", "nominal", "sumberDana", "dicatatOlehUid", "dicatatOlehNama", "createdAt"]
+    },
+    "AppMeta": {
+      "title": "AppMeta",
+      "description": "Metadata status pengisian data awal organisasi HMPS SI.",
+      "type": "object",
+      "properties": {
+        "orgId": {
+          "type": "string",
+          "pattern": "^hmps-si$"
+        },
+        "seedStatus": {
+          "type": "string",
+          "enum": ["seeded", "cleared"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["orgId", "seedStatus", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil peran non-PII pengguna HMPS SI."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Data PII pengguna terisolasi (email, NIM)."
+    },
+    "/periods/{periodId}": {
+      "schema": { "$ref": "#/entities/Period" },
+      "description": "Daftar periode kepengurusan HMPS SI."
+    },
+    "/members/{memberId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "Direktori anggota HMPS SI per periode."
+    },
+    "/members/{memberId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/MemberPrivateContact" },
+      "description": "Nomor kontak anggota yang hanya dapat diakses Admin/Pengurus."
+    },
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "Daftar kegiatan dan item RAB HMPS SI."
+    },
+    "/fundRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/FundRequest" },
+      "description": "Pengajuan dana kegiatan dan status persetujuannya."
+    },
+    "/cashTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/CashTransaction" },
+      "description": "Buku kas masuk dan kas keluar bendahara."
+    },
+    "/activityExpenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ActivityExpense" },
+      "description": "Catatan realisasi pengeluaran kegiatan beserta bukti nota."
+    },
+    "/appMeta/{metaId}": {
+      "schema": { "$ref": "#/entities/AppMeta" },
+      "description": "Status pengisian/pembersihan data contoh awal."
+    }
+  }
+}
