@@ -202,7 +202,7 @@ export function FundRequestsView() {
     <div className="space-y-6">
       {/* Header Filter + Tombol Ajukan */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-1.5 p-1 bg-white border border-blue-100 rounded-2xl shadow-xs overflow-x-auto">
+        <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-slate-900 border border-blue-100 dark:border-slate-700 rounded-2xl shadow-xs overflow-x-auto">
           {(
             ['Semua', 'Menunggu', 'Disetujui', 'Ditolak', 'Dicairkan'] as const
           ).map((st) => (
@@ -213,13 +213,13 @@ export function FundRequestsView() {
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 ${
                 filterStatus === st
                   ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-blue-700 hover:bg-blue-50'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-800'
               }`}
             >
               <span>{st}</span>
               <span
                 className={`font-mono tabular-nums text-[11px] ${
-                  filterStatus === st ? 'text-blue-100' : 'text-slate-400'
+                  filterStatus === st ? 'text-blue-100' : 'text-slate-400 dark:text-slate-500'
                 }`}
               >
                 {counts[st]}
@@ -241,10 +241,10 @@ export function FundRequestsView() {
       </div>
 
       {/* Info Aturan Pemisahan Wewenang */}
-      <div className="p-4 rounded-2xl bg-blue-50/80 border border-blue-200/70 flex items-start gap-3">
-        <ShieldAlert className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
-        <div className="text-xs text-slate-700 leading-relaxed">
-          <strong className="text-blue-900">Alur Tata Kelola Dana:</strong>{' '}
+      <div className="p-4 rounded-2xl bg-blue-50/80 dark:bg-blue-500/10 border border-blue-200/70 dark:border-blue-500/30 flex items-start gap-3">
+        <ShieldAlert className="w-5 h-5 text-blue-700 dark:text-blue-400 shrink-0 mt-0.5" />
+        <div className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+          <strong className="text-blue-900 dark:text-blue-300">Alur Tata Kelola Dana:</strong>{' '}
           Pengajuan dikirim oleh Ketua Panitia/Divisi (<span className="font-semibold">Menunggu</span>) → diperiksa oleh{' '}
           <span className="font-semibold">Ketua Umum</span> (<span className="font-semibold">Disetujui / Ditolak</span>) → dicairkan oleh{' '}
           <span className="font-semibold">Bendahara</span> (<span className="font-semibold">Dicairkan</span> & otomatis tercatat sebagai Kas Keluar). Pengaju tidak diizinkan menyetujui pengajuannya sendiri.
@@ -254,7 +254,7 @@ export function FundRequestsView() {
       {/* Daftar Pengajuan Dana */}
       <div className="space-y-4">
         {filteredRequests.length === 0 ? (
-          <div className="surface-card rounded-3xl p-10 text-center text-sm text-slate-500">
+          <div className="surface-card rounded-3xl p-10 text-center text-sm text-slate-500 dark:text-slate-400">
             Tidak ada pengajuan dana pada status ini.
           </div>
         ) : (
@@ -265,8 +265,8 @@ export function FundRequestsView() {
               <div key={req.id} className="surface-card rounded-3xl p-6">
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                   <div className="space-y-1.5 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span className="font-semibold text-blue-700">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                      <span className="font-semibold text-blue-700 dark:text-blue-400">
                         {req.divisi}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -274,10 +274,10 @@ export function FundRequestsView() {
                       <span aria-hidden="true">·</span>
                       <span>Pengaju: {req.pengajuNama}</span>
                     </div>
-                    <h3 className="text-lg font-bold text-slate-900">
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
                       {req.activityNama}
                     </h3>
-                    <p className="text-sm text-slate-600">{req.keterangan}</p>
+                    <p className="text-sm text-slate-600 dark:text-slate-300">{req.keterangan}</p>
                   </div>
 
                   <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-2 shrink-0">
@@ -287,40 +287,40 @@ export function FundRequestsView() {
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(req)}
-                          className="p-1.5 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-200 dark:hover:border-rose-500/40 hover:bg-rose-50 dark:hover:bg-rose-500/15 transition-colors cursor-pointer"
                           title="Hapus pengajuan dana"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
-                    <div className="text-xl font-extrabold text-slate-900 font-mono tabular-nums">
+                    <div className="text-xl font-extrabold text-slate-900 dark:text-slate-100 font-mono tabular-nums">
                       {formatRupiah(req.totalNominal)}
                     </div>
                   </div>
                 </div>
 
                 {/* Rincian Item yang Diajukan */}
-                <div className="mt-4 pt-4 border-t border-slate-100">
-                  <div className="text-xs font-semibold text-slate-500 mb-2">
+                <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
                     Rincian Item Anggaran yang Diajukan:
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                     {req.items.map((item, idx) => (
                       <div
                         key={idx}
-                        className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2 text-xs"
+                        className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/80 flex items-center justify-between gap-2 text-xs"
                       >
                         <div className="min-w-0">
-                          <div className="font-semibold text-slate-800 truncate">
+                          <div className="font-semibold text-slate-800 dark:text-slate-100 truncate">
                             {item.namaItem}
                           </div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
                             {item.jumlah} {item.satuan} ×{' '}
                             {formatRupiah(item.hargaSatuan)}
                           </div>
                         </div>
-                        <span className="font-mono font-bold text-slate-900 tabular-nums shrink-0">
+                        <span className="font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums shrink-0">
                           {formatRupiah(item.jumlah * item.hargaSatuan)}
                         </span>
                       </div>
@@ -330,22 +330,22 @@ export function FundRequestsView() {
 
                 {/* Jejak Catatan Persetujuan / Pencairan */}
                 {(req.catatanPersetujuan || req.tanggalDicairkan) && (
-                  <div className="mt-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs space-y-1">
+                  <div className="mt-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/80 text-xs space-y-1">
                     {req.catatanPersetujuan && (
-                      <div className="text-slate-700">
+                      <div className="text-slate-700 dark:text-slate-200">
                         <span className="font-bold">
                           Catatan {req.diprosesOlehNama || 'Ketua Umum'}:
                         </span>{' '}
                         {req.catatanPersetujuan}{' '}
                         {req.tanggalDiproses && (
-                          <span className="text-slate-400">
+                          <span className="text-slate-400 dark:text-slate-500">
                             ({formatDateID(req.tanggalDiproses)})
                           </span>
                         )}
                       </div>
                     )}
                     {req.tanggalDicairkan && (
-                      <div className="text-emerald-700 font-medium">
+                      <div className="text-emerald-700 dark:text-emerald-400 font-medium">
                         Dicairkan oleh {req.dicairkanOlehNama} pada{' '}
                         {formatDateID(req.tanggalDicairkan)} (Tercatat di Kas Keluar)
                       </div>
@@ -355,9 +355,9 @@ export function FundRequestsView() {
 
                 {/* Tombol Aksi Berbasis Peran */}
                 {req.status === 'Menunggu' && isKetum && (
-                  <div className="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                  <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                     {isSelfSubmitter ? (
-                      <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl">
+                      <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 px-3 py-2 rounded-xl">
                         <AlertTriangle className="w-4 h-4 shrink-0" />
                         Pengaju dana tidak diizinkan menyetujui pengajuannya sendiri.
                       </div>
@@ -366,7 +366,7 @@ export function FundRequestsView() {
                         <button
                           type="button"
                           onClick={() => openReviewModal(req, 'Ditolak')}
-                          className="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                          className="px-4 py-2 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                         >
                           <XCircle className="w-4 h-4" />
                           Tolak Pengajuan
@@ -385,9 +385,9 @@ export function FundRequestsView() {
                 )}
 
                 {req.status === 'Disetujui' && isBendahara && (
-                  <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-end">
+                  <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end">
                     {isSelfSubmitter ? (
-                      <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl">
+                      <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 px-3 py-2 rounded-xl">
                         <AlertTriangle className="w-4 h-4 shrink-0" />
                         Pengaju tidak dapat mencairkan pengajuannya sendiri.
                       </div>
@@ -412,21 +412,21 @@ export function FundRequestsView() {
       {/* Modal Buat Pengajuan Baru */}
       {createOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-4"
           onClick={() => setCreateOpen(false)}
         >
           <div
-            className="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-blue-100"
+            className="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-blue-100 dark:border-slate-700"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100">
-              <h2 className="text-lg font-extrabold text-slate-900">
+            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                 Buat Pengajuan Dana dari RAB
               </h2>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-700"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -434,13 +434,13 @@ export function FundRequestsView() {
 
             <form onSubmit={handleSubmitCreate} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Pilih Kegiatan
                 </label>
                 <select
                   value={selectedActivityId}
                   onChange={(e) => handleChangeActivity(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                 >
                   {periodActivities.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -452,7 +452,7 @@ export function FundRequestsView() {
 
               {selectedActivity && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-2">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
                     Item RAB yang Diajukan
                   </label>
                   <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
@@ -464,8 +464,8 @@ export function FundRequestsView() {
                           key={item.id}
                           className={`flex items-center justify-between gap-3 p-3 rounded-2xl border cursor-pointer ${
                             checked
-                              ? 'bg-blue-50/70 border-blue-300'
-                              : 'bg-slate-50 border-slate-200'
+                              ? 'bg-blue-50/70 dark:bg-blue-500/15 border-blue-300 dark:border-blue-500/40'
+                              : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -481,16 +481,16 @@ export function FundRequestsView() {
                               className="w-4 h-4 rounded text-blue-600"
                             />
                             <div className="min-w-0">
-                              <div className="text-xs font-bold text-slate-900 truncate">
+                              <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                                 {item.namaItem}
                               </div>
-                              <div className="text-[11px] text-slate-500">
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400">
                                 {item.jumlah} {item.satuan} ×{' '}
                                 {formatRupiah(item.hargaSatuan)}
                               </div>
                             </div>
                           </div>
-                          <span className="font-mono font-bold text-xs text-slate-900 tabular-nums shrink-0">
+                          <span className="font-mono font-bold text-xs text-slate-900 dark:text-slate-100 tabular-nums shrink-0">
                             {formatRupiah(sub)}
                           </span>
                         </label>
@@ -501,7 +501,7 @@ export function FundRequestsView() {
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Keterangan Pengajuan
                 </label>
                 <textarea
@@ -510,16 +510,16 @@ export function FundRequestsView() {
                   value={keterangan}
                   onChange={(e) => setKeterangan(e.target.value)}
                   placeholder="Jelaskan urgensi atau tahap pencairan dana..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm"
                 />
               </div>
 
               {selectedActivity && (
-                <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-between">
-                  <span className="text-xs font-bold text-blue-900">
+                <div className="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-500/15 border border-blue-100 dark:border-blue-500/30 flex items-center justify-between">
+                  <span className="text-xs font-bold text-blue-900 dark:text-blue-300">
                     Total Nominal Pengajuan
                   </span>
-                  <span className="text-base font-extrabold text-blue-700 font-mono tabular-nums">
+                  <span className="text-base font-extrabold text-blue-700 dark:text-blue-400 font-mono tabular-nums">
                     {formatRupiah(
                       selectedActivity.rabItems
                         .filter((i) => selectedItemIds[i.id])
@@ -533,7 +533,7 @@ export function FundRequestsView() {
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Batal
                 </button>
@@ -552,25 +552,25 @@ export function FundRequestsView() {
       {/* Modal Setujui / Tolak (Ketua Umum) */}
       {reviewReq && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-4"
           onClick={() => setReviewReq(null)}
         >
           <div
-            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-blue-100"
+            className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-blue-100 dark:border-slate-700"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-lg font-extrabold text-slate-900">
+            <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
               {reviewDecision === 'Disetujui'
                 ? 'Setujui Pengajuan Dana'
                 : 'Tolak Pengajuan Dana'}
             </h2>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               {reviewReq.activityNama} · {formatRupiah(reviewReq.totalNominal)}
             </p>
 
             <form onSubmit={handleConfirmReview} className="mt-4 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   {reviewDecision === 'Ditolak'
                     ? 'Alasan Penolakan (Wajib Diisi)'
                     : 'Catatan Persetujuan'}
@@ -585,7 +585,7 @@ export function FundRequestsView() {
                       ? 'Tuliskan bagian anggaran yang perlu direvisi...'
                       : 'Catatan tambahan untuk bendahara atau panitia...'
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm"
                 />
               </div>
 
@@ -593,7 +593,7 @@ export function FundRequestsView() {
                 <button
                   type="button"
                   onClick={() => setReviewReq(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Batal
                 </button>
@@ -618,26 +618,26 @@ export function FundRequestsView() {
       {/* Modal Pencairan Dana (Bendahara) */}
       {disburseReq && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-4"
           onClick={() => setDisburseReq(null)}
         >
           <div
-            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-blue-100"
+            className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-blue-100 dark:border-slate-700"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-lg font-extrabold text-slate-900">
+            <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
               Cairkan Dana Pengajuan
             </h2>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               {disburseReq.activityNama} ·{' '}
-              <strong className="font-mono text-slate-900">
+              <strong className="font-mono text-slate-900 dark:text-slate-100">
                 {formatRupiah(disburseReq.totalNominal)}
               </strong>
             </p>
 
             <form onSubmit={handleConfirmDisburse} className="mt-4 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Tanggal Pencairan
                 </label>
                 <input
@@ -645,23 +645,23 @@ export function FundRequestsView() {
                   required
                   value={disburseDate}
                   onChange={(e) => setDisburseDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Keterangan Transaksi Kas Keluar
                 </label>
                 <textarea
                   rows={2}
                   value={disburseNote}
                   onChange={(e) => setDisburseNote(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
                 />
               </div>
 
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
+              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-xs text-emerald-800 dark:text-emerald-300">
                 Dana sebesar{' '}
                 <strong className="font-mono">
                   {formatRupiah(disburseReq.totalNominal)}
@@ -674,7 +674,7 @@ export function FundRequestsView() {
                 <button
                   type="button"
                   onClick={() => setDisburseReq(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Batal
                 </button>

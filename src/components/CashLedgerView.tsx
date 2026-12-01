@@ -212,43 +212,43 @@ export function CashLedgerView() {
     <div className="space-y-6">
       {/* 3 Kartu Ringkasan Saldo */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="surface-card rounded-3xl p-5 bg-gradient-to-br from-white to-blue-50/80 flex items-center gap-4">
+        <div className="surface-card rounded-3xl p-5 bg-gradient-to-br from-white to-blue-50/80 dark:from-slate-900 dark:to-blue-950/35 flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
             <Wallet className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-xs font-semibold text-slate-500">
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Saldo Kas Terkini
             </div>
-            <div className="text-xl font-extrabold text-slate-900 font-mono tabular-nums mt-0.5">
+            <div className="text-xl font-extrabold text-slate-900 dark:text-slate-100 font-mono tabular-nums mt-0.5">
               {formatRupiah(saldoKas)}
             </div>
           </div>
         </div>
 
-        <div className="surface-card rounded-3xl p-5 bg-gradient-to-br from-white to-sky-50/70 flex items-center gap-4">
+        <div className="surface-card rounded-3xl p-5 bg-gradient-to-br from-white to-sky-50/70 dark:from-slate-900 dark:to-sky-950/35 flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-sky-500 text-white flex items-center justify-center shrink-0 shadow-sm">
             <ArrowDownLeft className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-xs font-semibold text-slate-500">
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Total Kas Masuk
             </div>
-            <div className="text-xl font-extrabold text-slate-900 font-mono tabular-nums mt-0.5">
+            <div className="text-xl font-extrabold text-slate-900 dark:text-slate-100 font-mono tabular-nums mt-0.5">
               {formatRupiah(totalKasMasuk)}
             </div>
           </div>
         </div>
 
-        <div className="surface-card rounded-3xl p-5 bg-gradient-to-br from-white to-indigo-50/60 flex items-center gap-4">
+        <div className="surface-card rounded-3xl p-5 bg-gradient-to-br from-white to-indigo-50/60 dark:from-slate-900 dark:to-indigo-950/35 flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-indigo-500 text-white flex items-center justify-center shrink-0 shadow-sm">
             <ArrowUpRight className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-xs font-semibold text-slate-500">
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Total Kas Keluar
             </div>
-            <div className="text-xl font-extrabold text-slate-900 font-mono tabular-nums mt-0.5">
+            <div className="text-xl font-extrabold text-slate-900 dark:text-slate-100 font-mono tabular-nums mt-0.5">
               {formatRupiah(totalKasKeluar)}
             </div>
           </div>
@@ -257,7 +257,7 @@ export function CashLedgerView() {
 
       {/* Bar Filter & Tombol Catat Transaksi */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-1.5 p-1 bg-white border border-blue-100 rounded-2xl shadow-xs overflow-x-auto">
+        <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-slate-900 border border-blue-100 dark:border-slate-700 rounded-2xl shadow-xs overflow-x-auto">
           {(
             [
               { id: 'semua', label: 'Semua Kas' },
@@ -273,7 +273,7 @@ export function CashLedgerView() {
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 filterType === tab.id
                   ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-blue-700 hover:bg-blue-50'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-800'
               }`}
             >
               {tab.label}
@@ -295,7 +295,7 @@ export function CashLedgerView() {
               <button
                 type="button"
                 onClick={() => openTxModal('keluar')}
-                className="px-4 py-2.5 rounded-2xl bg-white border border-blue-200 text-blue-700 hover:bg-blue-50 text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-blue-200 dark:border-slate-700 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-700 text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <Receipt className="w-4 h-4" />
                 Catat Kas Keluar + Nota
@@ -330,7 +330,7 @@ export function CashLedgerView() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-slate-50/90 text-xs font-semibold text-slate-500 border-b border-slate-200/80">
+                <tr className="bg-slate-50/90 dark:bg-slate-800/80 text-xs font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-slate-700/80">
                   <th className="py-3.5 px-5">Tanggal</th>
                   <th className="py-3.5 px-4">Sumber / Keperluan</th>
                   <th className="py-3.5 px-4">Kategori & Kegiatan</th>
@@ -339,50 +339,50 @@ export function CashLedgerView() {
                   <th className="py-3.5 px-5 text-right">Bukti / Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredTransactions.length === 0 ? (
                   <tr>
                     <td
                       colSpan={6}
-                      className="py-12 text-center text-sm text-slate-400"
+                      className="py-12 text-center text-sm text-slate-400 dark:text-slate-500"
                     >
                       Belum ada transaksi kas yang tercatat pada filter ini.
                     </td>
                   </tr>
                 ) : (
                   filteredTransactions.map((tx) => (
-                    <tr key={tx.id} className="hover:bg-blue-50/30 transition-colors">
-                      <td className="py-3.5 px-5 text-xs text-slate-600 whitespace-nowrap font-mono tabular-nums">
+                    <tr key={tx.id} className="hover:bg-blue-50/30 dark:hover:bg-slate-800/40 transition-colors">
+                      <td className="py-3.5 px-5 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap font-mono tabular-nums">
                         {formatDateID(tx.tanggal)}
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-slate-900">
+                        <div className="font-semibold text-slate-900 dark:text-slate-100">
                           {tx.sumberAtauKeperluan}
                         </div>
                         {tx.keterangan && (
-                          <div className="text-xs text-slate-500 mt-0.5 line-clamp-1">
+                          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
                             {tx.keterangan}
                           </div>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-xs text-slate-600">
-                        <div className="font-medium text-slate-800">
+                      <td className="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-300">
+                        <div className="font-medium text-slate-800 dark:text-slate-200">
                           {tx.kategori}
                         </div>
                         {tx.activityNama && (
-                          <div className="text-[11px] text-blue-700 mt-0.5 truncate max-w-[200px]">
+                          <div className="text-[11px] text-blue-700 dark:text-blue-400 mt-0.5 truncate max-w-[200px]">
                             {tx.activityNama}
                           </div>
                         )}
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         {tx.tipe === 'masuk' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
                             <ArrowDownLeft className="w-3.5 h-3.5" />
                             Masuk
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-semibold">
                             <ArrowUpRight className="w-3.5 h-3.5" />
                             Keluar
                           </span>
@@ -390,7 +390,7 @@ export function CashLedgerView() {
                       </td>
                       <td
                         className={`py-3.5 px-4 text-right font-mono font-bold tabular-nums whitespace-nowrap ${
-                          tx.tipe === 'masuk' ? 'text-emerald-700' : 'text-slate-900'
+                          tx.tipe === 'masuk' ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-900 dark:text-slate-100'
                         }`}
                       >
                         {tx.tipe === 'masuk' ? '+' : '−'}{' '}
@@ -408,13 +408,13 @@ export function CashLedgerView() {
                                   fileName: tx.buktiNamaFile,
                                 })
                               }
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-500/25 text-xs font-semibold cursor-pointer"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               Nota
                             </button>
                           ) : (
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[11px] text-slate-400 dark:text-slate-500">
                               {tx.fundRequestId ? 'Via Pencairan' : '—'}
                             </span>
                           )}
@@ -428,7 +428,7 @@ export function CashLedgerView() {
                                   label: tx.sumberAtauKeperluan,
                                 })
                               }
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer"
                               title="Hapus transaksi"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -446,7 +446,7 @@ export function CashLedgerView() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {periodExpensesWithNotes.length === 0 ? (
-            <div className="md:col-span-2 lg:col-span-3 surface-card rounded-3xl p-10 text-center text-sm text-slate-500">
+            <div className="md:col-span-2 lg:col-span-3 surface-card rounded-3xl p-10 text-center text-sm text-slate-500 dark:text-slate-400">
               Belum ada bukti nota pengeluaran kegiatan yang diunggah.
             </div>
           ) : (
@@ -458,16 +458,16 @@ export function CashLedgerView() {
                   className="surface-card rounded-3xl p-5 flex flex-col justify-between gap-4"
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-1">
+                    <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1">
                       <span className="font-mono">{formatDateID(exp.tanggal)}</span>
-                      <span className="font-semibold text-blue-700 truncate max-w-[160px]">
+                      <span className="font-semibold text-blue-700 dark:text-blue-400 truncate max-w-[160px]">
                         {act?.divisi || 'Kegiatan'}
                       </span>
                     </div>
-                    <h3 className="text-sm font-bold text-slate-900">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       {exp.keperluan}
                     </h3>
-                    <p className="text-xs text-slate-500 mt-1 truncate">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
                       {act?.nama}
                     </p>
                   </div>
@@ -481,7 +481,7 @@ export function CashLedgerView() {
                           fileName: exp.buktiNamaFile,
                         })
                       }
-                      className="rounded-2xl border border-slate-200 bg-slate-50 p-2 cursor-pointer hover:border-blue-300 transition-colors"
+                      className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/60 p-2 cursor-pointer hover:border-blue-300 dark:hover:border-blue-500/50 transition-colors"
                     >
                       <img
                         src={exp.buktiNotaDataUrl}
@@ -491,17 +491,17 @@ export function CashLedgerView() {
                       />
                     </div>
                   ) : (
-                    <div className="h-36 rounded-2xl border border-dashed border-slate-200 bg-slate-50 flex items-center justify-center text-xs text-slate-400">
+                    <div className="h-36 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-center text-xs text-slate-400 dark:text-slate-500">
                       Tanpa lampiran foto nota
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                    <span className="text-xs text-slate-500">
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
                       Oleh {exp.dicatatOlehNama.split(' ')[0]}
                     </span>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-extrabold text-sm text-blue-700 tabular-nums">
+                      <span className="font-mono font-extrabold text-sm text-blue-700 dark:text-blue-400 tabular-nums">
                         {formatRupiah(exp.nominal)}
                       </span>
                       {(isSuperAdmin ||
@@ -516,7 +516,7 @@ export function CashLedgerView() {
                               label: exp.keperluan,
                             })
                           }
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer"
                           title="Hapus pengeluaran & nota"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -534,21 +534,21 @@ export function CashLedgerView() {
       {/* Modal Catat Kas Masuk / Keluar (Bendahara) */}
       {txModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-4"
           onClick={() => setTxModalOpen(false)}
         >
           <div
-            className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-blue-100"
+            className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-blue-100 dark:border-slate-700"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100">
-              <h2 className="text-lg font-extrabold text-slate-900">
+            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                 {txTipe === 'masuk' ? 'Catat Kas Masuk' : 'Catat Kas Keluar'}
               </h2>
               <button
                 type="button"
                 onClick={() => setTxModalOpen(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-700"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -557,7 +557,7 @@ export function CashLedgerView() {
             <form onSubmit={handleSubmitTx} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Tanggal Transaksi
                   </label>
                   <input
@@ -565,17 +565,17 @@ export function CashLedgerView() {
                     required
                     value={txTanggal}
                     onChange={(e) => setTxTanggal(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Kategori
                   </label>
                   <select
                     value={txKategori}
                     onChange={(e) => setTxKategori(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                   >
                     {txTipe === 'masuk' ? (
                       <>
@@ -607,7 +607,7 @@ export function CashLedgerView() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   {txTipe === 'masuk'
                     ? 'Sumber Pemasukan'
                     : 'Keperluan Pengeluaran'}
@@ -622,12 +622,12 @@ export function CashLedgerView() {
                       ? 'Contoh: Iuran Kas Pengurus Bulan November'
                       : 'Contoh: Pembelian Tinta Printer & Kertas HVS'
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nominal (Rp)
                 </label>
                 <input
@@ -638,18 +638,18 @@ export function CashLedgerView() {
                   value={txNominal}
                   onChange={(e) => setTxNominal(e.target.value)}
                   placeholder="Contoh: 250000"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Kegiatan Terkait (Opsional)
                 </label>
                 <select
                   value={txActivityId}
                   onChange={(e) => setTxActivityId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                 >
                   <option value="">-- Kas Umum / Tidak Terikat Kegiatan --</option>
                   {periodActivities.map((a) => (
@@ -661,7 +661,7 @@ export function CashLedgerView() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Keterangan Tambahan
                 </label>
                 <textarea
@@ -669,18 +669,18 @@ export function CashLedgerView() {
                   value={txKeterangan}
                   onChange={(e) => setTxKeterangan(e.target.value)}
                   placeholder="Catatan detail transaksi..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm"
                 />
               </div>
 
               {txTipe === 'keluar' && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     Unggah Foto Nota / Kuitansi
                   </label>
-                  <label className="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/40 hover:bg-blue-50 cursor-pointer transition-colors">
-                    <Upload className="w-5 h-5 text-blue-600 mb-1.5" />
-                    <span className="text-xs font-semibold text-blue-700">
+                  <label className="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-blue-200 dark:border-blue-500/40 bg-blue-50/40 dark:bg-blue-500/10 hover:bg-blue-50 dark:hover:bg-blue-500/20 cursor-pointer transition-colors">
+                    <Upload className="w-5 h-5 text-blue-600 dark:text-blue-400 mb-1.5" />
+                    <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">
                       {txNotaFile || 'Pilih foto nota / kuitansi (JPG, PNG)'}
                     </span>
                     <input
@@ -691,7 +691,7 @@ export function CashLedgerView() {
                     />
                   </label>
                   {txNotaUrl && (
-                    <div className="mt-2 flex items-center gap-2 text-xs text-emerald-700 font-medium">
+                    <div className="mt-2 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400 font-medium">
                       <ImageIcon className="w-4 h-4" />
                       Foto nota siap dilampirkan.
                     </div>
@@ -703,7 +703,7 @@ export function CashLedgerView() {
                 <button
                   type="button"
                   onClick={() => setTxModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Batal
                 </button>
@@ -722,21 +722,21 @@ export function CashLedgerView() {
       {/* Modal Catat Pengeluaran Kegiatan (Ketua Panitia) */}
       {expModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-4"
           onClick={() => setExpModalOpen(false)}
         >
           <div
-            className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-blue-100"
+            className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-blue-100 dark:border-slate-700"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100">
-              <h2 className="text-lg font-extrabold text-slate-900">
+            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                 Catat Pengeluaran Kegiatan & Nota
               </h2>
               <button
                 type="button"
                 onClick={() => setExpModalOpen(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-700"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -744,13 +744,13 @@ export function CashLedgerView() {
 
             <form onSubmit={handleSubmitExp} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Kegiatan Terkait
                 </label>
                 <select
                   value={expActivityId}
                   onChange={(e) => setExpActivityId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                 >
                   {periodActivities.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -761,7 +761,7 @@ export function CashLedgerView() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Tanggal Belanja
                 </label>
                 <input
@@ -769,12 +769,12 @@ export function CashLedgerView() {
                   required
                   value={expTanggal}
                   onChange={(e) => setExpTanggal(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Keperluan / Item yang Dibeli
                 </label>
                 <input
@@ -783,12 +783,12 @@ export function CashLedgerView() {
                   value={expKeperluan}
                   onChange={(e) => setExpKeperluan(e.target.value)}
                   placeholder="Contoh: Cetak sertifikat & lanyard panitia"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nominal (Rp)
                 </label>
                 <input
@@ -799,17 +799,17 @@ export function CashLedgerView() {
                   value={expNominal}
                   onChange={(e) => setExpNominal(e.target.value)}
                   placeholder="Contoh: 350000"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Unggah Foto Nota / Kuitansi
                 </label>
-                <label className="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/40 hover:bg-blue-50 cursor-pointer transition-colors">
-                  <Upload className="w-5 h-5 text-blue-600 mb-1.5" />
-                  <span className="text-xs font-semibold text-blue-700">
+                <label className="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-blue-200 dark:border-blue-500/40 bg-blue-50/40 dark:bg-blue-500/10 hover:bg-blue-50 dark:hover:bg-blue-500/20 cursor-pointer transition-colors">
+                  <Upload className="w-5 h-5 text-blue-600 dark:text-blue-400 mb-1.5" />
+                  <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">
                     {expNotaFile || 'Pilih foto nota / kuitansi (JPG, PNG)'}
                   </span>
                   <input
@@ -825,7 +825,7 @@ export function CashLedgerView() {
                 <button
                   type="button"
                   onClick={() => setExpModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Batal
                 </button>

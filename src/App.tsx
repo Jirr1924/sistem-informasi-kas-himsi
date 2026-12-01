@@ -10,17 +10,18 @@ import { OrganizationView } from './components/OrganizationView';
 import { ReportsView } from './components/ReportsView';
 import { ToastContainer } from './components/SharedUI';
 import { AppProvider, useApp } from './context/AppContext';
+import { ThemeProvider } from './context/ThemeContext';
 
 function MainRouter() {
   const { currentUser, activeTab, authLoading, dataLoading } = useApp();
 
   if (authLoading || dataLoading) {
     return (
-      <div className="min-h-screen bg-[#F4F8FD] flex flex-col items-center justify-center p-6 gap-4">
+      <div className="min-h-screen bg-[#F4F8FD] dark:bg-[#0B1120] flex flex-col items-center justify-center p-6 gap-4 transition-colors">
         <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-extrabold font-display shadow-lg shadow-blue-600/20 animate-pulse">
           SI
         </div>
-        <div className="text-sm font-semibold text-slate-700">
+        <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">
           Menghubungkan ke database HMPS SI...
         </div>
       </div>
@@ -63,10 +64,12 @@ function MainRouter() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <AppProvider>
-        <MainRouter />
-        <ToastContainer />
-      </AppProvider>
+      <ThemeProvider>
+        <AppProvider>
+          <MainRouter />
+          <ToastContainer />
+        </AppProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

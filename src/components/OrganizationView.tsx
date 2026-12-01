@@ -226,14 +226,14 @@ export function OrganizationView() {
     <div className="space-y-6">
       {/* Sub-Navigasi Tab */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-1.5 p-1 bg-white border border-blue-100 rounded-2xl shadow-xs overflow-x-auto">
+        <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-slate-900 border border-blue-100 dark:border-slate-700 rounded-2xl shadow-xs overflow-x-auto">
           <button
             type="button"
             onClick={() => setSubTab('anggota')}
             className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
               subTab === 'anggota'
                 ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-slate-600 hover:text-blue-700 hover:bg-blue-50'
+                : 'text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-800'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -245,7 +245,7 @@ export function OrganizationView() {
             className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
               subTab === 'periode'
                 ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-slate-600 hover:text-blue-700 hover:bg-blue-50'
+                : 'text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-800'
             }`}
           >
             <CalendarRange className="w-4 h-4" />
@@ -258,7 +258,7 @@ export function OrganizationView() {
               className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
                 subTab === 'pengguna'
                   ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-blue-700 hover:bg-blue-50'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-800'
               }`}
             >
               <Shield className="w-4 h-4" />
@@ -272,7 +272,7 @@ export function OrganizationView() {
             <button
               type="button"
               onClick={() => setClearModalOpen(true)}
-              className="px-3.5 py-2.5 rounded-2xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="px-3.5 py-2.5 rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <Trash2 className="w-3.5 h-3.5" />
               Bersihkan Data Dummy
@@ -307,7 +307,7 @@ export function OrganizationView() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-slate-50/90 text-xs font-semibold text-slate-500 border-b border-slate-200/80">
+                <tr className="bg-slate-50/90 dark:bg-slate-800/80 text-xs font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-slate-700/80">
                   <th className="py-3.5 px-5">NIM</th>
                   <th className="py-3.5 px-4">Nama Lengkap</th>
                   <th className="py-3.5 px-4">Divisi & Jabatan</th>
@@ -317,46 +317,46 @@ export function OrganizationView() {
                   {isAdmin && <th className="py-3.5 px-5 text-right">Aksi</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredMembers.length === 0 ? (
                   <tr>
                     <td
                       colSpan={isAdmin ? 7 : 6}
-                      className="py-10 text-center text-sm text-slate-400"
+                      className="py-10 text-center text-sm text-slate-400 dark:text-slate-500"
                     >
                       Belum ada data anggota pada periode ini.
                     </td>
                   </tr>
                 ) : (
                   filteredMembers.map((m) => (
-                    <tr key={m.id} className="hover:bg-blue-50/30">
-                      <td className="py-3.5 px-5 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
+                    <tr key={m.id} className="hover:bg-blue-50/30 dark:hover:bg-slate-800/40">
+                      <td className="py-3.5 px-5 font-mono text-xs text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">
                         {m.nim}
                       </td>
-                      <td className="py-3.5 px-4 font-bold text-slate-900">
+                      <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-slate-100">
                         {m.nama}
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="text-xs font-semibold text-blue-700">
+                        <div className="text-xs font-semibold text-blue-700 dark:text-blue-400">
                           {m.divisi}
                         </div>
-                        <div className="text-xs text-slate-500">{m.jabatan}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">{m.jabatan}</div>
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-xs text-slate-600 tabular-nums">
+                      <td className="py-3.5 px-4 font-mono text-xs text-slate-600 dark:text-slate-300 tabular-nums">
                         {m.angkatan}
                       </td>
                       <td className="py-3.5 px-4">
                         <span
                           className={`inline-flex px-2.5 py-1 rounded-lg border text-xs font-semibold ${
                             m.status === 'Aktif'
-                              ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                              : 'bg-slate-100 border-slate-200 text-slate-600'
+                              ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                           }`}
                         >
                           {m.status}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-xs font-mono text-slate-600 whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-xs font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">
                         {m.kontak || '-'}
                       </td>
                       {isAdmin && (
@@ -365,7 +365,7 @@ export function OrganizationView() {
                             <button
                               type="button"
                               onClick={() => openMemberModal(m)}
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-blue-700 hover:bg-blue-50 cursor-pointer"
+                              className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-500/15 cursor-pointer"
                               title="Edit anggota"
                             >
                               <Edit3 className="w-4 h-4" />
@@ -379,7 +379,7 @@ export function OrganizationView() {
                                   label: m.nama,
                                 })
                               }
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer"
                               title="Hapus anggota"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -403,40 +403,40 @@ export function OrganizationView() {
             <div
               key={p.id}
               className={`surface-card rounded-3xl p-6 flex flex-col justify-between gap-4 ${
-                p.status === 'aktif' ? 'ring-2 ring-blue-500/30 border-blue-300' : ''
+                p.status === 'aktif' ? 'ring-2 ring-blue-500/30 border-blue-300 dark:border-blue-500/50' : ''
               }`}
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-lg font-extrabold text-slate-900">
+                    <h3 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                       {p.nama}
                     </h3>
-                    <p className="text-xs text-slate-500 mt-0.5 font-mono">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono">
                       Tahun Masa Bakti {p.tahunMulai} – {p.tahunSelesai}
                     </p>
                   </div>
                   <span
                     className={`px-2.5 py-1 rounded-lg border text-xs font-semibold ${
                       p.status === 'aktif'
-                        ? 'bg-blue-50 border-blue-200 text-blue-700'
-                        : 'bg-slate-100 border-slate-200 text-slate-600'
+                        ? 'bg-blue-50 dark:bg-blue-500/15 border-blue-200 dark:border-blue-500/30 text-blue-700 dark:text-blue-300'
+                        : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                     }`}
                   >
                     {p.status === 'aktif' ? 'Periode Aktif' : 'Arsip'}
                   </span>
                 </div>
 
-                <div className="mt-4 pt-4 border-t border-slate-100 grid grid-cols-2 gap-3 text-xs">
+                <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-3 text-xs">
                   <div>
-                    <div className="text-slate-400">Ketua Umum</div>
-                    <div className="font-bold text-slate-800 mt-0.5">
+                    <div className="text-slate-400 dark:text-slate-500">Ketua Umum</div>
+                    <div className="font-bold text-slate-800 dark:text-slate-100 mt-0.5">
                       {p.ketuaUmum}
                     </div>
                   </div>
                   <div>
-                    <div className="text-slate-400">Bendahara Umum</div>
-                    <div className="font-bold text-slate-800 mt-0.5">
+                    <div className="text-slate-400 dark:text-slate-500">Bendahara Umum</div>
+                    <div className="font-bold text-slate-800 dark:text-slate-100 mt-0.5">
                       {p.bendahara}
                     </div>
                   </div>
@@ -444,7 +444,7 @@ export function OrganizationView() {
               </div>
 
               {isAdmin && (
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                   <button
                     type="button"
                     onClick={() =>
@@ -454,7 +454,7 @@ export function OrganizationView() {
                         label: p.nama,
                       })
                     }
-                    className="px-3 py-1.5 rounded-xl border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer inline-flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-500/30 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer inline-flex items-center gap-1"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Hapus
@@ -462,7 +462,7 @@ export function OrganizationView() {
                   <button
                     type="button"
                     onClick={() => openPeriodModal(p)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                   >
                     Edit
                   </button>
@@ -489,7 +489,7 @@ export function OrganizationView() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-slate-50/90 text-xs font-semibold text-slate-500 border-b border-slate-200/80">
+                <tr className="bg-slate-50/90 dark:bg-slate-800/80 text-xs font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-slate-700/80">
                   <th className="py-3.5 px-5">Nama & NIM</th>
                   <th className="py-3.5 px-4">Email Login</th>
                   <th className="py-3.5 px-4">Divisi & Jabatan</th>
@@ -498,27 +498,27 @@ export function OrganizationView() {
                   <th className="py-3.5 px-5 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredUsers.map((u) => (
-                  <tr key={u.id} className="hover:bg-blue-50/30">
+                  <tr key={u.id} className="hover:bg-blue-50/30 dark:hover:bg-slate-800/40">
                     <td className="py-3.5 px-5">
-                      <div className="font-bold text-slate-900">{u.nama}</div>
-                      <div className="text-xs font-mono text-slate-500">
+                      <div className="font-bold text-slate-900 dark:text-slate-100">{u.nama}</div>
+                      <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
                         {u.nim}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-xs text-slate-600">
+                    <td className="py-3.5 px-4 font-mono text-xs text-slate-600 dark:text-slate-300">
                       {u.email}
                     </td>
                     <td className="py-3.5 px-4">
-                      <div className="text-xs font-semibold text-slate-800">
+                      <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                         {u.divisi}
                       </div>
-                      <div className="text-xs text-slate-500">{u.jabatan}</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">{u.jabatan}</div>
                     </td>
                     <td className="py-3.5 px-4">
                       {u.id === currentUser?.id ? (
-                        <span className="inline-flex items-center px-2.5 py-1.5 rounded-xl border border-blue-200 bg-blue-50 text-xs font-bold text-blue-800">
+                        <span className="inline-flex items-center px-2.5 py-1.5 rounded-xl border border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/15 text-xs font-bold text-blue-800 dark:text-blue-300">
                           Admin Utama (Terkunci)
                         </span>
                       ) : (
@@ -527,7 +527,7 @@ export function OrganizationView() {
                           onChange={(e) =>
                             toggleUserRole(u.id, e.target.value as Role)
                           }
-                          className="px-2.5 py-1.5 rounded-xl border border-blue-200 bg-blue-50/60 text-xs font-semibold text-blue-800 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-xl border border-blue-200 dark:border-slate-700 bg-blue-50/60 dark:bg-slate-800 text-xs font-semibold text-blue-800 dark:text-blue-300 cursor-pointer"
                         >
                           <option value="ketua_umum">Ketua Umum</option>
                           <option value="bendahara">Bendahara</option>
@@ -540,8 +540,8 @@ export function OrganizationView() {
                       <span
                         className={`inline-flex px-2.5 py-1 rounded-lg border text-xs font-semibold ${
                           u.aktif
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                            : 'bg-slate-100 border-slate-200 text-slate-500'
+                            ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         {u.aktif ? 'Aktif' : 'Nonaktif'}
@@ -551,7 +551,7 @@ export function OrganizationView() {
                       <button
                         type="button"
                         onClick={() => openUserModal(u)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-blue-700 hover:bg-blue-50 cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-500/15 cursor-pointer"
                         title="Edit akun pengguna"
                       >
                         <Edit3 className="w-4 h-4" />
@@ -568,21 +568,21 @@ export function OrganizationView() {
       {/* Modal Tambah/Edit Anggota */}
       {memberModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-4"
           onClick={() => setMemberModalOpen(false)}
         >
           <div
-            className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-blue-100"
+            className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-blue-100 dark:border-slate-700"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100">
-              <h2 className="text-lg font-extrabold text-slate-900">
+            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                 {editMemberId ? 'Edit Data Anggota' : 'Tambah Anggota Baru'}
               </h2>
               <button
                 type="button"
                 onClick={() => setMemberModalOpen(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-700"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -591,7 +591,7 @@ export function OrganizationView() {
             <form onSubmit={handleSubmitMember} className="space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     NIM
                   </label>
                   <input
@@ -599,11 +599,11 @@ export function OrganizationView() {
                     required
                     value={mNim}
                     onChange={(e) => setMNim(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Angkatan
                   </label>
                   <input
@@ -611,12 +611,12 @@ export function OrganizationView() {
                     required
                     value={mAngkatan}
                     onChange={(e) => setMAngkatan(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-mono"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nama Lengkap
                 </label>
                 <input
@@ -624,18 +624,18 @@ export function OrganizationView() {
                   required
                   value={mNama}
                   onChange={(e) => setMNama(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Divisi
                   </label>
                   <select
                     value={mDivisi}
                     onChange={(e) => setMDivisi(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                   >
                     {DIVISI_OPTIONS.map((d) => (
                       <option key={d} value={d}>
@@ -645,7 +645,7 @@ export function OrganizationView() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Jabatan
                   </label>
                   <input
@@ -653,13 +653,13 @@ export function OrganizationView() {
                     required
                     value={mJabatan}
                     onChange={(e) => setMJabatan(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Status Keaktifan
                   </label>
                   <select
@@ -667,21 +667,21 @@ export function OrganizationView() {
                     onChange={(e) =>
                       setMStatus(e.target.value as 'Aktif' | 'Nonaktif')
                     }
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                   >
                     <option value="Aktif">Aktif</option>
                     <option value="Nonaktif">Nonaktif</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     No. WhatsApp / Kontak
                   </label>
                   <input
                     type="text"
                     value={mKontak}
                     onChange={(e) => setMKontak(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-mono"
                   />
                 </div>
               </div>
@@ -689,7 +689,7 @@ export function OrganizationView() {
                 <button
                   type="button"
                   onClick={() => setMemberModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Batal
                 </button>
@@ -708,28 +708,28 @@ export function OrganizationView() {
       {/* Modal Tambah/Edit Periode */}
       {periodModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-4"
           onClick={() => setPeriodModalOpen(false)}
         >
           <div
-            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-blue-100"
+            className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-blue-100 dark:border-slate-700"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100">
-              <h2 className="text-lg font-extrabold text-slate-900">
+            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                 {editPeriodId ? 'Edit Periode' : 'Tambah Periode Kepengurusan'}
               </h2>
               <button
                 type="button"
                 onClick={() => setPeriodModalOpen(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-700"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <form onSubmit={handleSubmitPeriod} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nama Periode
                 </label>
                 <input
@@ -737,12 +737,12 @@ export function OrganizationView() {
                   required
                   value={pNama}
                   onChange={(e) => setPNama(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Tahun Mulai
                   </label>
                   <input
@@ -750,11 +750,11 @@ export function OrganizationView() {
                     required
                     value={pMulai}
                     onChange={(e) => setPMulai(Number(e.target.value))}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Tahun Selesai
                   </label>
                   <input
@@ -762,12 +762,12 @@ export function OrganizationView() {
                     required
                     value={pSelesai}
                     onChange={(e) => setPSelesai(Number(e.target.value))}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-mono"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nama Ketua Umum
                 </label>
                 <input
@@ -775,11 +775,11 @@ export function OrganizationView() {
                   required
                   value={pKetum}
                   onChange={(e) => setPKetum(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nama Bendahara Umum
                 </label>
                 <input
@@ -787,11 +787,11 @@ export function OrganizationView() {
                   required
                   value={pBendahara}
                   onChange={(e) => setPBendahara(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Status Periode
                 </label>
                 <select
@@ -799,7 +799,7 @@ export function OrganizationView() {
                   onChange={(e) =>
                     setPStatus(e.target.value as 'aktif' | 'arsip')
                   }
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                 >
                   <option value="aktif">Aktif</option>
                   <option value="arsip">Arsip</option>
@@ -809,7 +809,7 @@ export function OrganizationView() {
                 <button
                   type="button"
                   onClick={() => setPeriodModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Batal
                 </button>
@@ -828,21 +828,21 @@ export function OrganizationView() {
       {/* Modal Tambah/Edit Pengguna */}
       {userModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-4"
           onClick={() => setUserModalOpen(false)}
         >
           <div
-            className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-blue-100"
+            className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-blue-100 dark:border-slate-700"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100">
-              <h2 className="text-lg font-extrabold text-slate-900">
+            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                 {editUserId ? 'Edit Akun Pengguna' : 'Tambah Akun Pengguna Baru'}
               </h2>
               <button
                 type="button"
                 onClick={() => setUserModalOpen(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-700"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -850,7 +850,7 @@ export function OrganizationView() {
             <form onSubmit={handleSubmitUser} className="space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Nama Lengkap
                   </label>
                   <input
@@ -858,11 +858,11 @@ export function OrganizationView() {
                     required
                     value={uNama}
                     onChange={(e) => setUNama(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     NIM
                   </label>
                   <input
@@ -870,12 +870,12 @@ export function OrganizationView() {
                     required
                     value={uNim}
                     onChange={(e) => setUNim(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-mono"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Email Akun Google
                 </label>
                 <input
@@ -883,23 +883,23 @@ export function OrganizationView() {
                   readOnly
                   disabled
                   value={uEmail}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 text-sm font-mono"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-sm font-mono"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Peran Sistem
                   </label>
                   {editUserId === currentUser?.id ? (
-                    <div className="w-full px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 text-xs font-bold text-blue-800">
+                    <div className="w-full px-3.5 py-2 rounded-xl border border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/15 text-xs font-bold text-blue-800 dark:text-blue-300">
                       Admin Utama (Terkunci)
                     </div>
                   ) : (
                     <select
                       value={uRole}
                       onChange={(e) => setURole(e.target.value as Role)}
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                     >
                       <option value="ketua_umum">Ketua Umum</option>
                       <option value="bendahara">Bendahara</option>
@@ -909,13 +909,13 @@ export function OrganizationView() {
                   )}
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Divisi
                   </label>
                   <select
                     value={uDivisi}
                     onChange={(e) => setUDivisi(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                   >
                     {DIVISI_OPTIONS.map((d) => (
                       <option key={d} value={d}>
@@ -927,7 +927,7 @@ export function OrganizationView() {
               </div>
               <div className="grid grid-cols-2 gap-3 items-center">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Jabatan
                   </label>
                   <input
@@ -935,10 +935,10 @@ export function OrganizationView() {
                     required
                     value={uJabatan}
                     onChange={(e) => setUJabatan(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
                   />
                 </div>
-                <label className="flex items-center gap-2 pt-4 text-xs font-semibold text-slate-700">
+                <label className="flex items-center gap-2 pt-4 text-xs font-semibold text-slate-700 dark:text-slate-300">
                   <input
                     type="checkbox"
                     checked={editUserId === currentUser?.id ? true : uAktif}
@@ -953,7 +953,7 @@ export function OrganizationView() {
                 <button
                   type="button"
                   onClick={() => setUserModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Batal
                 </button>

@@ -337,7 +337,7 @@ export function ActivitiesView() {
     <div className="space-y-6">
       {/* Toolbar Filter & Tambah Kegiatan */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-1.5 p-1 bg-white border border-blue-100 rounded-2xl shadow-xs overflow-x-auto">
+        <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-slate-900 border border-blue-100 dark:border-slate-800 rounded-2xl shadow-xs overflow-x-auto">
           {(['Semua', 'Direncanakan', 'Berjalan', 'Selesai'] as const).map(
             (st) => (
               <button
@@ -347,7 +347,7 @@ export function ActivitiesView() {
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   statusFilter === st
                     ? 'bg-blue-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-blue-700 hover:bg-blue-50'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-800'
                 }`}
               >
                 {st}
@@ -374,7 +374,7 @@ export function ActivitiesView() {
         <div className="lg:col-span-5 space-y-3">
           {filteredActivities.length === 0 ? (
             <div className="surface-card rounded-3xl p-8 text-center">
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
                 Belum ada kegiatan yang sesuai filter pada periode ini.
               </p>
               {canManageActivity && (
@@ -397,56 +397,56 @@ export function ActivitiesView() {
                   onClick={() => setSelectedActivityId(act.id)}
                   className={`rounded-3xl p-5 cursor-pointer transition-all duration-150 ${
                     isSelected
-                      ? 'bg-white border-2 border-blue-500 shadow-lg shadow-blue-600/10'
-                      : 'surface-card hover:border-blue-300'
+                      ? 'bg-white dark:bg-slate-900 border-2 border-blue-500 shadow-lg shadow-blue-600/10'
+                      : 'surface-card hover:border-blue-300 dark:hover:border-blue-500/60'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-blue-700 mb-1">
+                      <div className="text-xs font-semibold text-blue-700 dark:text-blue-400 mb-1">
                         {act.divisi}
                       </div>
-                      <h3 className="text-base font-bold text-slate-900 leading-snug">
+                      <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 leading-snug">
                         {act.nama}
                       </h3>
                     </div>
                     <ActivityStatusLabel status={act.status} />
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                  <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
                     <span className="inline-flex items-center gap-1">
-                      <CalendarDays className="w-3.5 h-3.5 text-slate-400" />
+                      <CalendarDays className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                       {formatDateID(act.tanggal)}
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <User className="w-3.5 h-3.5 text-slate-400" />
+                      <User className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                       {act.penanggungJawab}
                     </span>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-slate-100">
+                  <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
                     <div className="flex items-center justify-between text-xs mb-1.5">
-                      <span className="text-slate-500">Serapan Anggaran</span>
-                      <span className="font-mono font-bold text-blue-700 tabular-nums">
+                      <span className="text-slate-500 dark:text-slate-400">Serapan Anggaran</span>
+                      <span className="font-mono font-bold text-blue-700 dark:text-blue-400 tabular-nums">
                         {m.serapanPersen}%
                       </span>
                     </div>
-                    <div className="w-full h-2 bg-blue-50 rounded-full overflow-hidden">
+                    <div className="w-full h-2 bg-blue-50 dark:bg-slate-800 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-gradient-to-r from-blue-600 to-sky-400 rounded-full"
                         style={{ width: `${m.serapanPersen}%` }}
                       />
                     </div>
                     <div className="mt-2.5 flex items-center justify-between text-xs">
-                      <span className="text-slate-500">
+                      <span className="text-slate-500 dark:text-slate-400">
                         Total RAB:{' '}
-                        <strong className="text-slate-900 font-mono tabular-nums">
+                        <strong className="text-slate-900 dark:text-slate-100 font-mono tabular-nums">
                           {formatRupiah(m.totalRab)}
                         </strong>
                       </span>
-                      <span className="text-slate-500">
+                      <span className="text-slate-500 dark:text-slate-400">
                         Realisasi:{' '}
-                        <strong className="text-blue-700 font-mono tabular-nums">
+                        <strong className="text-blue-700 dark:text-blue-400 font-mono tabular-nums">
                           {formatRupiah(m.realisasiPengeluaran)}
                         </strong>
                       </span>
@@ -462,10 +462,10 @@ export function ActivitiesView() {
         <div className="lg:col-span-7">
           {activeActivity && activeMetrics ? (
             <div className="surface-card rounded-3xl p-6 space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-slate-100">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">
                 <div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-1.5">
-                    <span className="font-semibold text-blue-700">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1.5">
+                    <span className="font-semibold text-blue-700 dark:text-blue-400">
                       {activeActivity.divisi}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -473,11 +473,11 @@ export function ActivitiesView() {
                     <span aria-hidden="true">·</span>
                     <span>PJ: {activeActivity.penanggungJawab}</span>
                   </div>
-                  <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
+                  <h2 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
                     {activeActivity.nama}
                   </h2>
                   {activeActivity.deskripsi && (
-                    <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                    <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
                       {activeActivity.deskripsi}
                     </p>
                   )}
@@ -488,7 +488,7 @@ export function ActivitiesView() {
                     <button
                       type="button"
                       onClick={() => openEditModal(activeActivity)}
-                      className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-blue-700 hover:border-blue-200 transition-colors cursor-pointer"
+                      className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:border-blue-200 dark:hover:border-blue-700 transition-colors cursor-pointer"
                       title="Edit Kegiatan & RAB"
                     >
                       <Edit3 className="w-4 h-4" />
@@ -502,7 +502,7 @@ export function ActivitiesView() {
                           label: activeActivity.nama,
                         })
                       }
-                      className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200 transition-colors cursor-pointer"
+                      className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-200 dark:hover:border-rose-800 transition-colors cursor-pointer"
                       title="Hapus Kegiatan"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -513,51 +513,51 @@ export function ActivitiesView() {
 
               {/* 4 Ringkasan Saldo & Realisasi Kegiatan */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3.5 rounded-2xl bg-blue-50/60 border border-blue-100">
-                  <div className="text-[11px] font-semibold text-slate-500">
+                <div className="p-3.5 rounded-2xl bg-blue-50/60 dark:bg-blue-950/35 border border-blue-100 dark:border-blue-900/50">
+                  <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     Total RAB
                   </div>
-                  <div className="text-sm font-extrabold text-slate-900 font-mono tabular-nums mt-1">
+                  <div className="text-sm font-extrabold text-slate-900 dark:text-slate-100 font-mono tabular-nums mt-1">
                     {formatRupiah(activeMetrics.totalRab)}
                   </div>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-100">
-                  <div className="text-[11px] font-semibold text-slate-500">
+                <div className="p-3.5 rounded-2xl bg-sky-50/70 dark:bg-sky-950/35 border border-sky-100 dark:border-sky-900/50">
+                  <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     Dana Dicairkan
                   </div>
-                  <div className="text-sm font-extrabold text-sky-700 font-mono tabular-nums mt-1">
+                  <div className="text-sm font-extrabold text-sky-700 dark:text-sky-400 font-mono tabular-nums mt-1">
                     {formatRupiah(activeMetrics.danaDicairkan)}
                   </div>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-100">
-                  <div className="text-[11px] font-semibold text-slate-500">
+                <div className="p-3.5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/35 border border-indigo-100 dark:border-indigo-900/50">
+                  <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     Realisasi Belanja
                   </div>
-                  <div className="text-sm font-extrabold text-indigo-700 font-mono tabular-nums mt-1">
+                  <div className="text-sm font-extrabold text-indigo-700 dark:text-indigo-400 font-mono tabular-nums mt-1">
                     {formatRupiah(activeMetrics.realisasiPengeluaran)}
                   </div>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100">
-                  <div className="text-[11px] font-semibold text-slate-500">
+                <div className="p-3.5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/35 border border-emerald-100 dark:border-emerald-900/50">
+                  <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     Sisa Anggaran RAB
                   </div>
-                  <div className="text-sm font-extrabold text-emerald-700 font-mono tabular-nums mt-1">
+                  <div className="text-sm font-extrabold text-emerald-700 dark:text-emerald-400 font-mono tabular-nums mt-1">
                     {formatRupiah(activeMetrics.sisaAnggaranRab)}
                   </div>
                 </div>
               </div>
 
               {/* Progress Bar Serapan */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/80">
                 <div className="flex items-center justify-between text-xs font-semibold mb-2">
-                  <span className="text-slate-700">
+                  <span className="text-slate-700 dark:text-slate-200">
                     Persentase Serapan Anggaran ({activeMetrics.serapanPersen}%)
                   </span>
-                  <span className="text-slate-500 font-mono tabular-nums">
+                  <span className="text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                     Sisa Dana Cair: {formatRupiah(activeMetrics.sisaDanaCair)}
                   </span>
                 </div>
-                <div className="w-full h-3 bg-blue-100 rounded-full overflow-hidden">
+                <div className="w-full h-3 bg-blue-100 dark:bg-slate-700 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-blue-600 to-sky-400 rounded-full transition-all duration-300"
                     style={{ width: `${activeMetrics.serapanPersen}%` }}
@@ -582,7 +582,7 @@ export function ActivitiesView() {
                     <button
                       type="button"
                       onClick={() => openExpenseModal(activeActivity)}
-                      className="px-4 py-2.5 rounded-2xl bg-white border border-blue-200 text-blue-700 hover:bg-blue-50 text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+                      className="px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-700 text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap shrink-0"
                     >
                       <Receipt className="w-4 h-4" />
                       Catat Pengeluaran + Foto Nota
@@ -593,43 +593,43 @@ export function ActivitiesView() {
 
               {/* Tabel Rencana Anggaran Biaya (RAB) */}
               <div>
-                <h3 className="text-sm font-bold text-slate-900 mb-3">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-3">
                   Rencana Anggaran Biaya (RAB)
                 </h3>
-                <div className="overflow-x-auto border border-slate-200/80 rounded-2xl">
+                <div className="overflow-x-auto border border-slate-200/80 dark:border-slate-700 rounded-2xl">
                   <table className="w-full text-left border-collapse text-sm">
                     <thead>
-                      <tr className="bg-slate-50/90 text-xs font-semibold text-slate-500 border-b border-slate-200/80">
+                      <tr className="bg-slate-50/90 dark:bg-slate-800/80 text-xs font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-slate-700">
                         <th className="py-2.5 px-3.5">Item Kebutuhan</th>
                         <th className="py-2.5 px-3 text-right">Qty</th>
                         <th className="py-2.5 px-3 text-right">Harga Satuan</th>
                         <th className="py-2.5 px-3.5 text-right">Subtotal</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {activeActivity.rabItems.map((item) => (
-                        <tr key={item.id} className="hover:bg-blue-50/30">
-                          <td className="py-2.5 px-3.5 font-medium text-slate-800">
+                        <tr key={item.id} className="hover:bg-blue-50/30 dark:hover:bg-slate-800/60">
+                          <td className="py-2.5 px-3.5 font-medium text-slate-800 dark:text-slate-200">
                             {item.namaItem}
                           </td>
-                          <td className="py-2.5 px-3 text-right text-slate-600 font-mono tabular-nums whitespace-nowrap">
+                          <td className="py-2.5 px-3 text-right text-slate-600 dark:text-slate-300 font-mono tabular-nums whitespace-nowrap">
                             {item.jumlah} {item.satuan}
                           </td>
-                          <td className="py-2.5 px-3 text-right text-slate-600 font-mono tabular-nums whitespace-nowrap">
+                          <td className="py-2.5 px-3 text-right text-slate-600 dark:text-slate-300 font-mono tabular-nums whitespace-nowrap">
                             {formatRupiah(item.hargaSatuan)}
                           </td>
-                          <td className="py-2.5 px-3.5 text-right font-semibold text-slate-900 font-mono tabular-nums whitespace-nowrap">
+                          <td className="py-2.5 px-3.5 text-right font-semibold text-slate-900 dark:text-slate-100 font-mono tabular-nums whitespace-nowrap">
                             {formatRupiah(item.jumlah * item.hargaSatuan)}
                           </td>
                         </tr>
                       ))}
                     </tbody>
                     <tfoot>
-                      <tr className="bg-blue-50/60 font-bold text-slate-900 border-t border-blue-100">
+                      <tr className="bg-blue-50/60 dark:bg-blue-950/40 font-bold text-slate-900 dark:text-slate-100 border-t border-blue-100 dark:border-blue-900/50">
                         <td colSpan={3} className="py-2.5 px-3.5 text-right text-xs">
                           Total Rencana Anggaran Biaya
                         </td>
-                        <td className="py-2.5 px-3.5 text-right font-mono tabular-nums text-blue-700 whitespace-nowrap">
+                        <td className="py-2.5 px-3.5 text-right font-mono tabular-nums text-blue-700 dark:text-blue-400 whitespace-nowrap">
                           {formatRupiah(activeMetrics.totalRab)}
                         </td>
                       </tr>
@@ -640,11 +640,11 @@ export function ActivitiesView() {
 
               {/* Daftar Realisasi Pengeluaran & Bukti Nota */}
               <div>
-                <h3 className="text-sm font-bold text-slate-900 mb-3">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-3">
                   Realisasi Pengeluaran & Bukti Nota ({activeExpenses.length})
                 </h3>
                 {activeExpenses.length === 0 ? (
-                  <p className="text-xs text-slate-500 p-4 rounded-2xl bg-slate-50 border border-slate-200/60 text-center">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/80 text-center">
                     Belum ada pengeluaran tercatat untuk kegiatan ini.
                   </p>
                 ) : (
@@ -652,13 +652,13 @@ export function ActivitiesView() {
                     {activeExpenses.map((exp) => (
                       <div
                         key={exp.id}
-                        className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       >
                         <div className="min-w-0">
-                          <div className="text-sm font-semibold text-slate-900">
+                          <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                             {exp.keperluan}
                           </div>
-                          <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-1.5">
+                          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-1.5">
                             <span>{formatDateID(exp.tanggal)}</span>
                             <span aria-hidden="true">·</span>
                             <span>Oleh {exp.dicatatOlehNama}</span>
@@ -672,7 +672,7 @@ export function ActivitiesView() {
                         </div>
 
                         <div className="flex items-center gap-3 shrink-0">
-                          <span className="font-mono font-bold text-sm text-slate-900 tabular-nums">
+                          <span className="font-mono font-bold text-sm text-slate-900 dark:text-slate-100 tabular-nums">
                             {formatRupiah(exp.nominal)}
                           </span>
                           {exp.buktiNotaDataUrl ? (
@@ -685,13 +685,13 @@ export function ActivitiesView() {
                                   fileName: exp.buktiNamaFile,
                                 })
                               }
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               Lihat Nota
                             </button>
                           ) : (
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[11px] text-slate-400 dark:text-slate-500">
                               Tanpa nota
                             </span>
                           )}
@@ -708,7 +708,7 @@ export function ActivitiesView() {
                                   label: exp.keperluan,
                                 })
                               }
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
                               title="Hapus pengeluaran"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -722,7 +722,7 @@ export function ActivitiesView() {
               </div>
             </div>
           ) : (
-            <div className="surface-card rounded-3xl p-10 text-center text-sm text-slate-500">
+            <div className="surface-card rounded-3xl p-10 text-center text-sm text-slate-500 dark:text-slate-400">
               Pilih kegiatan di sebelah kiri untuk melihat detail RAB dan realisasi
               anggaran.
             </div>
@@ -733,21 +733,21 @@ export function ActivitiesView() {
       {/* Modal Tambah / Edit Kegiatan & RAB */}
       {formOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-4"
           onClick={() => setFormOpen(false)}
         >
           <div
-            className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl border border-blue-100"
+            className="bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl border border-blue-100 dark:border-slate-700"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-100">
-              <h2 className="text-lg font-extrabold text-slate-900">
+            <div className="flex items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                 {editingId ? 'Edit Kegiatan & RAB' : 'Tambah Kegiatan & RAB Baru'}
               </h2>
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -756,7 +756,7 @@ export function ActivitiesView() {
             <form onSubmit={handleSubmitActivity} className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Nama Kegiatan
                   </label>
                   <input
@@ -765,18 +765,18 @@ export function ActivitiesView() {
                     value={nama}
                     onChange={(e) => setNama(e.target.value)}
                     placeholder="Contoh: Seminar Nasional Teknologi Informasi 2026"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Divisi / Panitia Penyelenggara
                   </label>
                   <select
                     value={divisi}
                     onChange={(e) => setDivisi(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   >
                     {DIVISI_LIST.map((d) => (
                       <option key={d} value={d}>
@@ -787,7 +787,7 @@ export function ActivitiesView() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Tanggal Pelaksanaan
                   </label>
                   <input
@@ -795,12 +795,12 @@ export function ActivitiesView() {
                     required
                     value={tanggal}
                     onChange={(e) => setTanggal(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Penanggung Jawab
                   </label>
                   <input
@@ -809,18 +809,18 @@ export function ActivitiesView() {
                     value={penanggungJawab}
                     onChange={(e) => setPenanggungJawab(e.target.value)}
                     placeholder="Nama ketua panitia / koordinator"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Status Kegiatan
                   </label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value as ActivityStatus)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   >
                     <option value="Direncanakan">Direncanakan</option>
                     <option value="Berjalan">Berjalan</option>
@@ -829,7 +829,7 @@ export function ActivitiesView() {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Deskripsi Singkat
                   </label>
                   <textarea
@@ -837,7 +837,7 @@ export function ActivitiesView() {
                     value={deskripsi}
                     onChange={(e) => setDeskripsi(e.target.value)}
                     placeholder="Tujuan dan sasaran kegiatan..."
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   />
                 </div>
 
@@ -851,7 +851,7 @@ export function ActivitiesView() {
                   />
                   <label
                     htmlFor="act-published"
-                    className="text-xs font-medium text-slate-700"
+                    className="text-xs font-medium text-slate-700 dark:text-slate-300"
                   >
                     Publikasikan informasi kegiatan & ringkasan laporan untuk Anggota
                   </label>
@@ -859,20 +859,20 @@ export function ActivitiesView() {
               </div>
 
               {/* Builder Item RAB */}
-              <div className="pt-4 border-t border-slate-100">
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
                 <div className="flex items-center justify-between gap-3 mb-3">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       Item Rencana Anggaran Biaya (RAB)
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Total otomatis terhitung dari jumlah × harga satuan
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={handleAddRabRow}
-                    className="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Tambah Baris
@@ -886,7 +886,7 @@ export function ActivitiesView() {
                     return (
                       <div
                         key={item.id}
-                        className="grid grid-cols-1 sm:grid-cols-12 gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200/70 items-center"
+                        className="grid grid-cols-1 sm:grid-cols-12 gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 items-center"
                       >
                         <div className="sm:col-span-4">
                           <input
@@ -897,7 +897,7 @@ export function ActivitiesView() {
                               handleUpdateRabRow(item.id, 'namaItem', e.target.value)
                             }
                             placeholder={`Item kebutuhan #${idx + 1}`}
-                            className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs"
                           />
                         </div>
                         <div className="sm:col-span-2">
@@ -908,7 +908,7 @@ export function ActivitiesView() {
                               handleUpdateRabRow(item.id, 'satuan', e.target.value)
                             }
                             placeholder="Satuan"
-                            className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs"
                           />
                         </div>
                         <div className="sm:col-span-2">
@@ -925,7 +925,7 @@ export function ActivitiesView() {
                               )
                             }
                             placeholder="Qty"
-                            className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono"
+                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs font-mono"
                           />
                         </div>
                         <div className="sm:col-span-3">
@@ -943,18 +943,18 @@ export function ActivitiesView() {
                               )
                             }
                             placeholder="Harga satuan (Rp)"
-                            className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono"
+                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs font-mono"
                           />
                         </div>
                         <div className="sm:col-span-1 flex items-center justify-between sm:justify-end gap-2">
-                          <span className="sm:hidden text-xs font-mono font-bold text-slate-700">
+                          <span className="sm:hidden text-xs font-mono font-bold text-slate-700 dark:text-slate-200">
                             {formatRupiah(rowTotal)}
                           </span>
                           {rabItems.length > 1 && (
                             <button
                               type="button"
                               onClick={() => handleRemoveRabRow(item.id)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
                               aria-label="Hapus baris"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -966,11 +966,11 @@ export function ActivitiesView() {
                   })}
                 </div>
 
-                <div className="mt-4 p-3.5 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-between">
-                  <span className="text-xs font-bold text-blue-900">
+                <div className="mt-4 p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/45 border border-blue-100 dark:border-blue-900/50 flex items-center justify-between">
+                  <span className="text-xs font-bold text-blue-900 dark:text-blue-200">
                     Total Anggaran RAB Otomatis
                   </span>
-                  <span className="text-base font-extrabold text-blue-700 font-mono tabular-nums">
+                  <span className="text-base font-extrabold text-blue-700 dark:text-blue-400 font-mono tabular-nums">
                     {formatRupiah(draftRabTotal)}
                   </span>
                 </div>
@@ -980,7 +980,7 @@ export function ActivitiesView() {
                 <button
                   type="button"
                   onClick={() => setFormOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Batal
                 </button>
@@ -999,26 +999,26 @@ export function ActivitiesView() {
       {/* Modal Ajukan Dana dari RAB */}
       {requestModalActivity && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-4"
           onClick={() => setRequestModalActivity(null)}
         >
           <div
-            className="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-blue-100"
+            className="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-blue-100 dark:border-slate-700"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100">
+            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
               <div>
-                <h2 className="text-lg font-extrabold text-slate-900">
+                <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                   Ajukan Dana Kegiatan
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {requestModalActivity.nama}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setRequestModalActivity(null)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-700"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1026,7 +1026,7 @@ export function ActivitiesView() {
 
             <form onSubmit={handleSubmitFundRequest} className="space-y-4">
               <div>
-                <p className="text-xs font-semibold text-slate-700 mb-2">
+                <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
                   Pilih Item RAB yang Diajukan:
                 </p>
                 <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
@@ -1038,8 +1038,8 @@ export function ActivitiesView() {
                         key={item.id}
                         className={`flex items-center justify-between gap-3 p-3 rounded-2xl border cursor-pointer transition-colors ${
                           checked
-                            ? 'bg-blue-50/70 border-blue-300'
-                            : 'bg-slate-50 border-slate-200'
+                            ? 'bg-blue-50/70 dark:bg-blue-950/40 border-blue-300 dark:border-blue-700'
+                            : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700'
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
@@ -1055,16 +1055,16 @@ export function ActivitiesView() {
                             className="w-4 h-4 rounded text-blue-600"
                           />
                           <div className="min-w-0">
-                            <div className="text-xs font-bold text-slate-900 truncate">
+                            <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                               {item.namaItem}
                             </div>
-                            <div className="text-[11px] text-slate-500">
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
                               {item.jumlah} {item.satuan} ×{' '}
                               {formatRupiah(item.hargaSatuan)}
                             </div>
                           </div>
                         </div>
-                        <span className="font-mono font-bold text-xs text-slate-900 tabular-nums shrink-0">
+                        <span className="font-mono font-bold text-xs text-slate-900 dark:text-slate-100 tabular-nums shrink-0">
                           {formatRupiah(sub)}
                         </span>
                       </label>
@@ -1074,7 +1074,7 @@ export function ActivitiesView() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Keterangan / Catatan Pengajuan
                 </label>
                 <textarea
@@ -1083,15 +1083,15 @@ export function ActivitiesView() {
                   value={requestNote}
                   onChange={(e) => setRequestNote(e.target.value)}
                   placeholder="Contoh: Pencairan tahap 1 untuk keperluan DP pemateri dan cetak spanduk..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                 />
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-between">
-                <span className="text-xs font-bold text-blue-900">
+              <div className="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/45 border border-blue-100 dark:border-blue-900/50 flex items-center justify-between">
+                <span className="text-xs font-bold text-blue-900 dark:text-blue-200">
                   Total Dana Diajukan
                 </span>
-                <span className="text-base font-extrabold text-blue-700 font-mono tabular-nums">
+                <span className="text-base font-extrabold text-blue-700 dark:text-blue-400 font-mono tabular-nums">
                   {formatRupiah(
                     requestModalActivity.rabItems
                       .filter((i) => selectedRabIds[i.id])
@@ -1104,7 +1104,7 @@ export function ActivitiesView() {
                 <button
                   type="button"
                   onClick={() => setRequestModalActivity(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Batal
                 </button>
@@ -1123,26 +1123,26 @@ export function ActivitiesView() {
       {/* Modal Catat Pengeluaran Kegiatan + Upload Foto Nota */}
       {expenseModalActivity && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-4"
           onClick={() => setExpenseModalActivity(null)}
         >
           <div
-            className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-blue-100"
+            className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-blue-100 dark:border-slate-700"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100">
+            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
               <div>
-                <h2 className="text-lg font-extrabold text-slate-900">
+                <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                   Catat Pengeluaran Kegiatan
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {expenseModalActivity.nama}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setExpenseModalActivity(null)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-700"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1150,7 +1150,7 @@ export function ActivitiesView() {
 
             <form onSubmit={handleSubmitExpense} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Tanggal Pengeluaran
                 </label>
                 <input
@@ -1158,12 +1158,12 @@ export function ActivitiesView() {
                   required
                   value={expTanggal}
                   onChange={(e) => setExpTanggal(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Keperluan / Uraian Belanja
                 </label>
                 <input
@@ -1172,12 +1172,12 @@ export function ActivitiesView() {
                   value={expKeperluan}
                   onChange={(e) => setExpKeperluan(e.target.value)}
                   placeholder="Contoh: Pembelian konsumsi 60 kotak snack"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nominal (Rp)
                 </label>
                 <input
@@ -1188,12 +1188,12 @@ export function ActivitiesView() {
                   value={expNominal}
                   onChange={(e) => setExpNominal(e.target.value)}
                   placeholder="Contoh: 450000"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Sumber Dana Pengeluaran
                 </label>
                 <select
@@ -1203,7 +1203,7 @@ export function ActivitiesView() {
                       e.target.value as 'dana_dicairkan' | 'kas_langsung'
                     )
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                 >
                   <option value="dana_dicairkan">
                     Realisasi dari Dana yang Sudah Dicairkan (LPJ Kegiatan)
@@ -1217,12 +1217,12 @@ export function ActivitiesView() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Unggah Foto Nota / Kuitansi
                 </label>
-                <label className="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/40 hover:bg-blue-50 cursor-pointer transition-colors">
-                  <Upload className="w-5 h-5 text-blue-600 mb-1.5" />
-                  <span className="text-xs font-semibold text-blue-700">
+                <label className="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-blue-200 dark:border-blue-800/70 bg-blue-50/40 dark:bg-blue-950/30 hover:bg-blue-50 dark:hover:bg-blue-950/50 cursor-pointer transition-colors">
+                  <Upload className="w-5 h-5 text-blue-600 dark:text-blue-400 mb-1.5" />
+                  <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">
                     {expNotaFile || 'Pilih foto nota / kuitansi (JPG, PNG)'}
                   </span>
                   <input
@@ -1233,7 +1233,7 @@ export function ActivitiesView() {
                   />
                 </label>
                 {expNotaUrl && (
-                  <div className="mt-2 flex items-center gap-2 text-xs text-emerald-700 font-medium">
+                  <div className="mt-2 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400 font-medium">
                     <ImageIcon className="w-4 h-4" />
                     Pratinjau foto nota siap disimpan.
                   </div>
@@ -1244,7 +1244,7 @@ export function ActivitiesView() {
                 <button
                   type="button"
                   onClick={() => setExpenseModalActivity(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Batal
                 </button>

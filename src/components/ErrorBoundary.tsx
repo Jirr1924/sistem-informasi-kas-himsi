@@ -35,15 +35,15 @@ export class ErrorBoundary extends React.Component<
       }
 
       return (
-        <div className="min-h-screen bg-[#F4F8FD] flex items-center justify-center p-6">
-          <div className="max-w-lg w-full bg-white rounded-3xl p-7 border border-rose-200 shadow-xl space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+        <div className="min-h-screen bg-[#F4F8FD] dark:bg-[#0B1120] flex items-center justify-center p-6">
+          <div className="max-w-lg w-full bg-white dark:bg-slate-900 rounded-3xl p-7 border border-rose-200 dark:border-rose-500/30 shadow-xl space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center">
               <AlertTriangle className="w-6 h-6" />
             </div>
-            <h1 className="text-xl font-extrabold text-slate-900">
+            <h1 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
               Terjadi Gangguan Koneksi atau Izin Data
             </h1>
-            <p className="text-sm text-slate-600 leading-relaxed break-words">
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed break-words">
               {friendly}
             </p>
             <button

@@ -21,6 +21,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { PageTab } from '../types/hmps';
 import { formatRupiah, getInitials, getRoleLabel } from '../utils/format';
+import { ThemeToggleButton } from './SharedUI';
 
 const PAGE_TITLES: Record<PageTab, string> = {
   dashboard: 'Dashboard',
@@ -171,17 +172,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Profil Avatar Bulat + Sapaan sesuai referensi desain */}
         <div className="flex flex-col items-center text-center pt-2 pb-6">
           <div className="w-20 h-20 rounded-full bg-gradient-to-br from-blue-600 to-sky-400 p-1 shadow-lg shadow-blue-600/20 mb-3">
-            <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-xl font-extrabold text-blue-700 font-display">
+            <div className="w-full h-full rounded-full bg-white dark:bg-slate-900 flex items-center justify-center text-xl font-extrabold text-blue-700 dark:text-blue-400 font-display">
               {getInitials(currentUser?.nama || 'HM')}
             </div>
           </div>
-          <div className="text-base font-bold text-slate-900">
+          <div className="text-base font-bold text-slate-900 dark:text-slate-100">
             Halo, {firstName}!
           </div>
-          <div className="text-xs font-medium text-blue-700 mt-0.5">
+          <div className="text-xs font-medium text-blue-700 dark:text-blue-400 mt-0.5">
             {currentUser ? getRoleLabel(currentUser.role) : ''}
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
             HMPS Sistem Informasi
           </div>
         </div>
@@ -197,8 +198,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 onClick={() => handleSelectNav(item.id)}
                 className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all duration-150 cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'nav-item-active text-blue-700'
-                    : 'text-slate-600 hover:text-blue-700 hover:bg-white/60'
+                    ? 'nav-item-active text-blue-700 dark:text-blue-400'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-white/60 dark:hover:bg-slate-800/60'
                 }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
@@ -206,7 +207,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${
                       isActive
                         ? 'bg-blue-600 text-white shadow-xs'
-                        : 'bg-blue-100/80 text-blue-700'
+                        : 'bg-blue-100/80 dark:bg-slate-800 text-blue-700 dark:text-blue-300'
                     }`}
                   >
                     {item.icon}
@@ -264,7 +265,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div
               role="listbox"
               aria-labelledby="sidebar-period-select"
-              className="absolute bottom-full left-0 right-0 mb-1.5 bg-white rounded-xl border border-blue-100 shadow-xl p-1.5 z-50 max-h-56 overflow-y-auto space-y-1"
+              className="absolute bottom-full left-0 right-0 mb-1.5 bg-white dark:bg-slate-900 rounded-xl border border-blue-100 dark:border-slate-700 shadow-xl p-1.5 z-50 max-h-56 overflow-y-auto space-y-1"
             >
               {state.periods.map((p) => {
                 const isSelected = p.id === selectedPeriod?.id;
@@ -280,15 +281,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     }}
                     className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-start justify-between gap-2 transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-blue-50 text-blue-800 font-bold'
-                        : 'text-slate-700 hover:bg-slate-50 font-medium'
+                        ? 'bg-blue-50 dark:bg-blue-500/20 text-blue-800 dark:text-blue-300 font-bold'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium'
                     }`}
                   >
                     <span className="whitespace-normal break-words leading-snug">
                       {p.nama} {p.status === 'aktif' ? '(Aktif)' : '(Arsip)'}
                     </span>
                     {isSelected && (
-                      <Check className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
+                      <Check className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                     )}
                   </button>
                 );
@@ -300,7 +301,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           onClick={() => void logout()}
-          className="w-full py-2 px-3 rounded-xl bg-white text-blue-700 hover:bg-blue-50 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+          className="w-full py-2 px-3 rounded-xl bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-800 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
         >
           <LogOut className="w-3.5 h-3.5" />
           {isDemoMode ? 'Keluar dari Demo' : 'Keluar / Ganti Akun'}
@@ -310,7 +311,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-[#F4F8FD] flex flex-col print:block print:min-h-0 print:bg-white">
+    <div className="min-h-screen bg-[#F4F8FD] dark:bg-[#0B1120] flex flex-col transition-colors duration-200 print:block print:min-h-0 print:bg-white">
       {isDemoMode && (
         <div className="bg-blue-700 text-white px-4 sm:px-8 py-2.5 border-b border-blue-800/40 no-print">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
@@ -360,7 +361,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           className="fixed inset-0 z-50 lg:hidden flex no-print"
           onClick={() => setMobileMenuOpen(false)}
         >
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs" />
+          <div className="fixed inset-0 bg-slate-900/40 dark:bg-slate-950/70 backdrop-blur-xs" />
           <aside
             className="relative w-72 max-w-[85vw] h-full sidebar-shell overflow-y-auto z-10 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
@@ -368,7 +369,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}
-              className="absolute top-4 right-4 p-2 rounded-xl bg-white/80 text-slate-600 hover:text-slate-900"
+              className="absolute top-4 right-4 p-2 rounded-xl bg-white/80 dark:bg-slate-800/90 text-slate-600 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               aria-label="Tutup menu"
             >
               <X className="w-5 h-5" />
@@ -381,18 +382,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Area Konten Utama */}
       <div className="flex-1 min-w-0 flex flex-col print:block">
         {/* Top Header Bar */}
-        <header className="sticky top-0 z-30 bg-[#F4F8FD]/90 backdrop-blur-md border-b border-blue-100/80 px-4 sm:px-8 py-4 no-print">
+        <header className="sticky top-0 z-30 bg-[#F4F8FD]/90 dark:bg-[#0B1120]/90 backdrop-blur-md border-b border-blue-100/80 dark:border-slate-800 px-4 sm:px-8 py-4 no-print transition-colors">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden p-2.5 rounded-xl bg-white border border-blue-100 text-slate-700 hover:text-blue-700 shadow-xs"
+                className="lg:hidden p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-blue-100 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-400 shadow-xs cursor-pointer"
                 aria-label="Buka menu navigasi"
               >
                 <Menu className="w-5 h-5" />
               </button>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight truncate">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight truncate">
                 {PAGE_TITLES[activeTab]}
               </h1>
             </div>
@@ -400,19 +401,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
             {/* Pencarian Tengah */}
             <div className="hidden md:flex flex-1 max-w-md mx-4">
               <div className="relative w-full">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-slate-400 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="search"
                   value={globalSearch}
                   onChange={(e) => setGlobalSearch(e.target.value)}
                   placeholder="Cari kegiatan, divisi, pengajuan, atau kas..."
-                  className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-blue-100 text-sm text-slate-800 placeholder:text-slate-400 shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-400 transition-all"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-blue-100 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-400 transition-all"
                 />
               </div>
             </div>
 
-            {/* Kontrol Kanan: Notifikasi & Ganti Peran Cepat */}
-            <div className="flex items-center gap-2.5 shrink-0 relative">
+            {/* Kontrol Kanan: Tema, Notifikasi & Ganti Peran Cepat */}
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 relative">
+              <ThemeToggleButton />
+
               {/* Tombol Notifikasi */}
               <div className="relative">
                 <button
@@ -421,7 +424,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     setNotifOpen((prev) => !prev);
                     setAccountMenuOpen(false);
                   }}
-                  className="relative w-10 h-10 rounded-2xl bg-white border border-blue-100 text-slate-600 hover:text-blue-700 hover:border-blue-200 flex items-center justify-center shadow-xs transition-colors cursor-pointer"
+                  className="relative w-10 h-10 rounded-2xl bg-white dark:bg-slate-800/90 border border-blue-100 dark:border-slate-700 text-slate-600 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-400 hover:border-blue-200 dark:hover:border-slate-600 flex items-center justify-center shadow-xs transition-colors cursor-pointer"
                   aria-label="Notifikasi"
                 >
                   <Bell className="w-4 h-4" />
@@ -433,22 +436,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </button>
 
                 {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl border border-blue-100 shadow-xl p-3 z-40">
-                    <div className="flex items-center justify-between px-2 pb-2 border-b border-slate-100">
-                      <span className="text-xs font-bold text-slate-900">
+                  <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 rounded-2xl border border-blue-100 dark:border-slate-700 shadow-xl p-3 z-40">
+                    <div className="flex items-center justify-between px-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
                         Notifikasi Tugas & Pengajuan
                       </span>
                       <button
                         type="button"
                         onClick={() => setNotifOpen(false)}
-                        className="text-xs text-slate-400 hover:text-slate-600"
+                        className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                       >
                         Tutup
                       </button>
                     </div>
                     <div className="mt-2 space-y-1.5 max-h-72 overflow-y-auto">
                       {notifications.length === 0 ? (
-                        <p className="text-xs text-slate-500 p-3 text-center">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 p-3 text-center">
                           Tidak ada pemberitahuan mendesak saat ini.
                         </p>
                       ) : (
@@ -460,12 +463,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
                               setActiveTab(n.targetTab);
                               setNotifOpen(false);
                             }}
-                            className="w-full text-left p-2.5 rounded-xl hover:bg-blue-50 transition-colors cursor-pointer"
+                            className="w-full text-left p-2.5 rounded-xl hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                           >
-                            <div className="text-xs font-semibold text-slate-900 line-clamp-1">
+                            <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 line-clamp-1">
                               {n.title}
                             </div>
-                            <div className="text-[11px] text-slate-500 mt-0.5">
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                               {n.detail}
                             </div>
                           </button>
@@ -484,27 +487,27 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     setAccountMenuOpen((prev) => !prev);
                     setNotifOpen(false);
                   }}
-                  className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-2xl bg-white border border-blue-100 hover:border-blue-200 shadow-xs transition-colors cursor-pointer"
+                  className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-2xl bg-white dark:bg-slate-800/90 border border-blue-100 dark:border-slate-700 hover:border-blue-200 dark:hover:border-slate-600 shadow-xs transition-colors cursor-pointer"
                 >
                   <div className="w-7 h-7 rounded-xl bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
                     {getInitials(currentUser?.nama || 'HM')}
                   </div>
-                  <span className="hidden sm:inline text-xs font-semibold text-slate-700 max-w-[120px] truncate">
+                  <span className="hidden sm:inline text-xs font-semibold text-slate-700 dark:text-slate-200 max-w-[120px] truncate">
                     {currentUser ? getRoleLabel(currentUser.role) : ''}
                   </span>
                   <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
                 </button>
 
                 {accountMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl border border-blue-100 shadow-xl p-3 z-40">
-                    <div className="px-2 pb-2 border-b border-slate-100">
-                      <div className="text-xs font-bold text-slate-900 truncate">
+                  <div className="absolute right-0 mt-2 w-72 bg-white dark:bg-slate-900 rounded-2xl border border-blue-100 dark:border-slate-700 shadow-xl p-3 z-40">
+                    <div className="px-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                      <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                         {currentUser?.nama}
                       </div>
-                      <div className="text-[11px] text-blue-700 font-semibold truncate mt-0.5">
+                      <div className="text-[11px] text-blue-700 dark:text-blue-400 font-semibold truncate mt-0.5">
                         {currentUser ? getRoleLabel(currentUser.role) : ''}
                       </div>
-                      <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                         {currentUser?.jabatan} · {currentUser?.email}
                       </div>
                     </div>
@@ -518,7 +521,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                               resetDemoData();
                               setAccountMenuOpen(false);
                             }}
-                            className="py-1.5 px-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="py-1.5 px-2.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center gap-1.5 cursor-pointer"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
                             Muat Contoh
@@ -529,7 +532,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                               setClearModalOpen(true);
                               setAccountMenuOpen(false);
                             }}
-                            className="py-1.5 px-2.5 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50/70 hover:bg-rose-100 flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="py-1.5 px-2.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50/70 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 flex items-center justify-center gap-1.5 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             Bersihkan
@@ -539,7 +542,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       <button
                         type="button"
                         onClick={() => void logout()}
-                        className="w-full py-1.5 px-2.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="w-full py-1.5 px-2.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <LogOut className="w-3.5 h-3.5" />
                         {isDemoMode ? 'Keluar dari Demo' : 'Keluar'}
@@ -560,7 +563,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
                 placeholder="Cari kegiatan, pengajuan, kas..."
-                className="w-full pl-10 pr-4 py-2 rounded-xl bg-white border border-blue-100 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/25"
+                className="w-full pl-10 pr-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-blue-100 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/25"
               />
             </div>
           </div>
@@ -575,25 +578,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Modal Bersihkan Data Dummy / Operasional (Khusus Admin Utama) */}
       {isSuperAdmin && clearModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-4 no-print"
           onClick={() => {
             if (!clearLoading) setClearModalOpen(false);
           }}
         >
           <div
-            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-blue-100"
+            className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-blue-100 dark:border-slate-700"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+            <div className="flex items-start justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-2xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900">
+                  <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                     Bersihkan Data Aplikasi
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Khusus Admin Utama
                   </p>
                 </div>
@@ -602,13 +605,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 type="button"
                 disabled={clearLoading}
                 onClick={() => setClearModalOpen(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700"
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-slate-600 leading-relaxed mb-4">
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
               Pilih cakupan pembersihan database Firestore. Akun pengguna dan
               peran yang sudah diatur tidak akan ikut terhapus, dan data contoh
               tidak akan dimuat ulang otomatis saat halaman dimuat ulang.
@@ -624,12 +627,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   setClearLoading(false);
                   if (ok) setClearModalOpen(false);
                 }}
-                className="w-full text-left p-3.5 rounded-2xl border border-blue-200 bg-blue-50/60 hover:bg-blue-100/70 transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full text-left p-3.5 rounded-2xl border border-blue-200 dark:border-blue-500/30 bg-blue-50/60 dark:bg-blue-500/10 hover:bg-blue-100/70 dark:hover:bg-blue-500/20 transition-colors cursor-pointer disabled:opacity-50"
               >
-                <div className="text-xs font-bold text-blue-900">
+                <div className="text-xs font-bold text-blue-900 dark:text-blue-300">
                   {clearLoading ? 'Sedang membersihkan...' : 'Hapus Hanya Data Contoh (Dummy)'}
                 </div>
-                <div className="text-[11px] text-slate-600 mt-0.5">
+                <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                   Menghapus semua data bawaan contoh sambil tetap menyimpan data asli
                   yang sudah Anda buat.
                 </div>
@@ -644,12 +647,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   setClearLoading(false);
                   if (ok) setClearModalOpen(false);
                 }}
-                className="w-full text-left p-3.5 rounded-2xl border border-rose-200 bg-rose-50/60 hover:bg-rose-100/70 transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full text-left p-3.5 rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-500/10 hover:bg-rose-100/70 dark:hover:bg-rose-500/20 transition-colors cursor-pointer disabled:opacity-50"
               >
-                <div className="text-xs font-bold text-rose-800">
+                <div className="text-xs font-bold text-rose-800 dark:text-rose-300">
                   {clearLoading ? 'Sedang mengosongkan...' : 'Kosongkan Seluruh Data Operasional'}
                 </div>
-                <div className="text-[11px] text-slate-600 mt-0.5">
+                <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                   Menghapus semua periode, anggota, kegiatan, pengajuan dana, kas,
                   dan nota agar mulai benar-benar dari nol.
                 </div>
@@ -661,7 +664,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 type="button"
                 disabled={clearLoading}
                 onClick={() => setClearModalOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-50"
               >
                 Batal
               </button>
