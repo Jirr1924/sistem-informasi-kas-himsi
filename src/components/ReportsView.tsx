@@ -155,7 +155,7 @@ export function ReportsView() {
       {/* Lembar Laporan Cetak-Siap */}
       <div className="surface-card rounded-3xl p-6 sm:p-10 print-container bg-white">
         {/* Kop Resmi HMPS SI */}
-        <div className="border-b-2 border-slate-900 pb-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="border-b-2 border-slate-900 pb-5 mb-6 flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center justify-between gap-4 print-avoid-break">
           <div>
             <div className="text-xs font-bold text-blue-700 tracking-wide">
               HIMPUNAN MAHASISWA PROGRAM STUDI SISTEM INFORMASI (HMPS SI)
@@ -169,7 +169,7 @@ export function ReportsView() {
               STMIK Syaikh Zainuddin NW Anjani · {selectedPeriod?.nama}
             </p>
           </div>
-          <div className="text-xs text-slate-500 sm:text-right">
+          <div className="text-xs text-slate-500 sm:text-right print:text-right shrink-0">
             <div>Tanggal Cetak: {formatDateID(getTodayISO())}</div>
             <div>
               Ketua Umum: <strong>{selectedPeriod?.ketuaUmum}</strong>
@@ -183,7 +183,7 @@ export function ReportsView() {
         {reportType === 'keuangan' ? (
           <div className="space-y-6">
             {/* Ringkasan Angka */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-4 print-avoid-break">
               <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-100">
                 <div className="text-xs font-semibold text-slate-500">
                   Total Kas Masuk
@@ -212,15 +212,15 @@ export function ReportsView() {
 
             {/* Tabel Mutasi Kas Lengkap */}
             <div className="overflow-x-auto border border-slate-200 rounded-2xl">
-              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm print:table-fixed print:text-[10.5px]">
                 <thead>
-                  <tr className="bg-slate-50 text-xs font-bold text-slate-700 border-b border-slate-200">
-                    <th className="py-3 px-4">No</th>
-                    <th className="py-3 px-4">Tanggal</th>
-                    <th className="py-3 px-4">Uraian Transaksi</th>
-                    <th className="py-3 px-4">Kategori</th>
-                    <th className="py-3 px-4 text-right">Kas Masuk</th>
-                    <th className="py-3 px-4 text-right">Kas Keluar</th>
+                  <tr className="bg-slate-50 text-xs font-bold text-slate-700 border-b border-slate-200 print:text-[10.5px]">
+                    <th className="py-3 px-4 print:px-2 print:py-2 print:w-[5%]">No</th>
+                    <th className="py-3 px-4 print:px-2 print:py-2 print:w-[14%]">Tanggal</th>
+                    <th className="py-3 px-4 print:px-2 print:py-2 print:w-[35%]">Uraian Transaksi</th>
+                    <th className="py-3 px-4 print:px-2 print:py-2 print:w-[14%]">Kategori</th>
+                    <th className="py-3 px-4 print:px-2 print:py-2 print:w-[16%] text-right">Kas Masuk</th>
+                    <th className="py-3 px-4 print:px-2 print:py-2 print:w-[16%] text-right">Kas Keluar</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -234,57 +234,62 @@ export function ReportsView() {
                       </td>
                     </tr>
                   ) : (
-                    filteredLedger.map((tx, idx) => (
-                      <tr key={tx.id}>
-                        <td className="py-2.5 px-4 font-mono text-slate-500">
-                          {idx + 1}
-                        </td>
-                        <td className="py-2.5 px-4 whitespace-nowrap font-mono text-slate-600">
-                          {formatDateID(tx.tanggal)}
-                        </td>
-                        <td className="py-2.5 px-4">
-                          <div className="font-semibold text-slate-900">
-                            {tx.sumberAtauKeperluan}
-                          </div>
-                          {tx.keterangan && (
-                            <div className="text-xs text-slate-500">
-                              {tx.keterangan}
+                    <>
+                      {filteredLedger.map((tx, idx) => (
+                        <tr key={tx.id}>
+                          <td className="py-2.5 px-4 print:px-2 print:py-2 font-mono text-slate-500 align-top">
+                            {idx + 1}
+                          </td>
+                          <td className="py-2.5 px-4 print:px-2 print:py-2 whitespace-nowrap print:whitespace-normal font-mono text-slate-600 align-top leading-snug">
+                            {formatDateID(tx.tanggal)}
+                          </td>
+                          <td className="py-2.5 px-4 print:px-2 print:py-2 align-top break-words">
+                            <div className="font-semibold text-slate-900">
+                              {tx.sumberAtauKeperluan}
                             </div>
-                          )}
+                            {tx.activityNama && (
+                              <div className="text-[11px] print:text-[9.5px] font-medium text-blue-700 mt-0.5">
+                                Kegiatan: {tx.activityNama}
+                              </div>
+                            )}
+                            {tx.keterangan && (
+                              <div className="text-xs print:text-[10px] text-slate-500 mt-0.5 leading-snug">
+                                {tx.keterangan}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-4 print:px-2 print:py-2 text-slate-600 align-top break-words">
+                            {tx.kategori}
+                          </td>
+                          <td className="py-2.5 px-4 print:px-2 print:py-2 text-right font-mono tabular-nums text-emerald-700 font-semibold whitespace-nowrap align-top">
+                            {tx.tipe === 'masuk' ? formatRupiah(tx.nominal) : '—'}
+                          </td>
+                          <td className="py-2.5 px-4 print:px-2 print:py-2 text-right font-mono tabular-nums text-rose-700 font-semibold whitespace-nowrap align-top">
+                            {tx.tipe === 'keluar' ? formatRupiah(tx.nominal) : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                      <tr className="bg-slate-50 font-bold border-t-2 border-slate-200">
+                        <td colSpan={4} className="py-3 px-4 print:px-2 print:py-2.5 text-right">
+                          Jumlah Total Mutasi
                         </td>
-                        <td className="py-2.5 px-4 text-slate-600">
-                          {tx.kategori}
+                        <td className="py-3 px-4 print:px-2 print:py-2.5 text-right font-mono tabular-nums text-emerald-700 whitespace-nowrap">
+                          {formatRupiah(ledgerSummary.masuk)}
                         </td>
-                        <td className="py-2.5 px-4 text-right font-mono tabular-nums text-emerald-700 font-semibold whitespace-nowrap">
-                          {tx.tipe === 'masuk' ? formatRupiah(tx.nominal) : '—'}
-                        </td>
-                        <td className="py-2.5 px-4 text-right font-mono tabular-nums text-rose-700 font-semibold whitespace-nowrap">
-                          {tx.tipe === 'keluar' ? formatRupiah(tx.nominal) : '—'}
+                        <td className="py-3 px-4 print:px-2 print:py-2.5 text-right font-mono tabular-nums text-rose-700 whitespace-nowrap">
+                          {formatRupiah(ledgerSummary.keluar)}
                         </td>
                       </tr>
-                    ))
+                    </>
                   )}
                 </tbody>
-                <tfoot>
-                  <tr className="bg-slate-50 font-bold border-t border-slate-200">
-                    <td colSpan={4} className="py-3 px-4 text-right">
-                      Jumlah Total Mutasi
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-emerald-700 whitespace-nowrap">
-                      {formatRupiah(ledgerSummary.masuk)}
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-rose-700 whitespace-nowrap">
-                      {formatRupiah(ledgerSummary.keluar)}
-                    </td>
-                  </tr>
-                </tfoot>
               </table>
             </div>
           </div>
         ) : activeActivity && activityMetrics ? (
           <div className="space-y-6">
             {/* Info Kegiatan */}
-            <div className="p-5 rounded-2xl bg-blue-50/60 border border-blue-100">
+            <div className="p-5 rounded-2xl bg-blue-50/60 border border-blue-100 print-avoid-break">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="text-xs font-semibold text-blue-700">
@@ -305,7 +310,7 @@ export function ReportsView() {
             </div>
 
             {/* Ringkasan RAB vs Realisasi */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 print:grid-cols-4 gap-3 print-avoid-break">
               <div className="p-3.5 rounded-2xl border border-slate-200">
                 <div className="text-xs text-slate-500">Total RAB</div>
                 <div className="text-base font-extrabold text-slate-900 font-mono tabular-nums mt-1">
@@ -341,47 +346,45 @@ export function ReportsView() {
                 A. Rincian Rencana Anggaran Biaya (RAB)
               </h4>
               <div className="overflow-x-auto border border-slate-200 rounded-2xl">
-                <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <table className="w-full text-left border-collapse text-xs sm:text-sm print:table-fixed print:text-[10.5px]">
                   <thead>
-                    <tr className="bg-slate-50 text-xs font-bold text-slate-700 border-b border-slate-200">
-                      <th className="py-2.5 px-4">No</th>
-                      <th className="py-2.5 px-4">Item Kebutuhan</th>
-                      <th className="py-2.5 px-4 text-right">Volume</th>
-                      <th className="py-2.5 px-4 text-right">Harga Satuan</th>
-                      <th className="py-2.5 px-4 text-right">Total RAB</th>
+                    <tr className="bg-slate-50 text-xs font-bold text-slate-700 border-b border-slate-200 print:text-[10.5px]">
+                      <th className="py-2.5 px-4 print:px-2 print:py-2 print:w-[6%]">No</th>
+                      <th className="py-2.5 px-4 print:px-2 print:py-2 print:w-[40%]">Item Kebutuhan</th>
+                      <th className="py-2.5 px-4 print:px-2 print:py-2 print:w-[16%] text-right">Volume</th>
+                      <th className="py-2.5 px-4 print:px-2 print:py-2 print:w-[19%] text-right">Harga Satuan</th>
+                      <th className="py-2.5 px-4 print:px-2 print:py-2 print:w-[19%] text-right">Total RAB</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {activeActivity.rabItems.map((item, idx) => (
                       <tr key={item.id}>
-                        <td className="py-2.5 px-4 font-mono text-slate-500">
+                        <td className="py-2.5 px-4 print:px-2 print:py-2 font-mono text-slate-500">
                           {idx + 1}
                         </td>
-                        <td className="py-2.5 px-4 font-medium text-slate-900">
+                        <td className="py-2.5 px-4 print:px-2 print:py-2 font-medium text-slate-900 break-words">
                           {item.namaItem}
                         </td>
-                        <td className="py-2.5 px-4 text-right font-mono tabular-nums">
+                        <td className="py-2.5 px-4 print:px-2 print:py-2 text-right font-mono tabular-nums">
                           {item.jumlah} {item.satuan}
                         </td>
-                        <td className="py-2.5 px-4 text-right font-mono tabular-nums">
+                        <td className="py-2.5 px-4 print:px-2 print:py-2 text-right font-mono tabular-nums whitespace-nowrap">
                           {formatRupiah(item.hargaSatuan)}
                         </td>
-                        <td className="py-2.5 px-4 text-right font-mono font-bold tabular-nums">
+                        <td className="py-2.5 px-4 print:px-2 print:py-2 text-right font-mono font-bold tabular-nums whitespace-nowrap">
                           {formatRupiah(item.jumlah * item.hargaSatuan)}
                         </td>
                       </tr>
                     ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="bg-slate-50 font-bold border-t border-slate-200">
-                      <td colSpan={4} className="py-2.5 px-4 text-right">
+                    <tr className="bg-slate-50 font-bold border-t-2 border-slate-200">
+                      <td colSpan={4} className="py-2.5 px-4 print:px-2 print:py-2 text-right">
                         Total Anggaran RAB
                       </td>
-                      <td className="py-2.5 px-4 text-right font-mono tabular-nums text-blue-700">
+                      <td className="py-2.5 px-4 print:px-2 print:py-2 text-right font-mono tabular-nums text-blue-700 whitespace-nowrap">
                         {formatRupiah(activityMetrics.totalRab)}
                       </td>
                     </tr>
-                  </tfoot>
+                  </tbody>
                 </table>
               </div>
             </div>
@@ -392,14 +395,14 @@ export function ReportsView() {
                 B. Realisasi Pengeluaran & Daftar Bukti Transaksi
               </h4>
               <div className="overflow-x-auto border border-slate-200 rounded-2xl">
-                <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <table className="w-full text-left border-collapse text-xs sm:text-sm print:table-fixed print:text-[10.5px]">
                   <thead>
-                    <tr className="bg-slate-50 text-xs font-bold text-slate-700 border-b border-slate-200">
-                      <th className="py-2.5 px-4">No</th>
-                      <th className="py-2.5 px-4">Tanggal</th>
-                      <th className="py-2.5 px-4">Keperluan</th>
-                      <th className="py-2.5 px-4">Bukti Nota</th>
-                      <th className="py-2.5 px-4 text-right">Nominal</th>
+                    <tr className="bg-slate-50 text-xs font-bold text-slate-700 border-b border-slate-200 print:text-[10.5px]">
+                      <th className="py-2.5 px-4 print:px-2 print:py-2 print:w-[6%]">No</th>
+                      <th className="py-2.5 px-4 print:px-2 print:py-2 print:w-[15%]">Tanggal</th>
+                      <th className="py-2.5 px-4 print:px-2 print:py-2 print:w-[39%]">Keperluan</th>
+                      <th className="py-2.5 px-4 print:px-2 print:py-2 print:w-[20%]">Bukti Nota</th>
+                      <th className="py-2.5 px-4 print:px-2 print:py-2 print:w-[20%] text-right">Nominal</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -415,16 +418,16 @@ export function ReportsView() {
                     ) : (
                       activityExpenses.map((exp, idx) => (
                         <tr key={exp.id}>
-                          <td className="py-2.5 px-4 font-mono text-slate-500">
+                          <td className="py-2.5 px-4 print:px-2 print:py-2 font-mono text-slate-500 align-top">
                             {idx + 1}
                           </td>
-                          <td className="py-2.5 px-4 font-mono whitespace-nowrap">
+                          <td className="py-2.5 px-4 print:px-2 print:py-2 font-mono whitespace-nowrap print:whitespace-normal align-top">
                             {formatDateID(exp.tanggal)}
                           </td>
-                          <td className="py-2.5 px-4 font-medium text-slate-900">
+                          <td className="py-2.5 px-4 print:px-2 print:py-2 font-medium text-slate-900 align-top break-words">
                             {exp.keperluan}
                           </td>
-                          <td className="py-2.5 px-4">
+                          <td className="py-2.5 px-4 print:px-2 print:py-2 align-top">
                             {exp.buktiNotaDataUrl ? (
                               <img
                                 src={exp.buktiNotaDataUrl}
@@ -438,23 +441,21 @@ export function ReportsView() {
                               </span>
                             )}
                           </td>
-                          <td className="py-2.5 px-4 text-right font-mono font-bold tabular-nums whitespace-nowrap">
+                          <td className="py-2.5 px-4 print:px-2 print:py-2 text-right font-mono font-bold tabular-nums whitespace-nowrap align-top">
                             {formatRupiah(exp.nominal)}
                           </td>
                         </tr>
                       ))
                     )}
-                  </tbody>
-                  <tfoot>
-                    <tr className="bg-slate-50 font-bold border-t border-slate-200">
-                      <td colSpan={4} className="py-2.5 px-4 text-right">
+                    <tr className="bg-slate-50 font-bold border-t-2 border-slate-200">
+                      <td colSpan={4} className="py-2.5 px-4 print:px-2 print:py-2 text-right">
                         Total Realisasi Pengeluaran
                       </td>
-                      <td className="py-2.5 px-4 text-right font-mono tabular-nums text-blue-700">
+                      <td className="py-2.5 px-4 print:px-2 print:py-2 text-right font-mono tabular-nums text-blue-700 whitespace-nowrap">
                         {formatRupiah(activityMetrics.realisasiPengeluaran)}
                       </td>
                     </tr>
-                  </tfoot>
+                  </tbody>
                 </table>
               </div>
             </div>
@@ -466,7 +467,7 @@ export function ReportsView() {
         )}
 
         {/* Blok Pengesahan Tanda Tangan */}
-        <div className="mt-10 pt-6 border-t border-slate-200 grid grid-cols-2 gap-8 text-xs text-slate-700">
+        <div className="mt-10 pt-6 border-t border-slate-200 grid grid-cols-2 gap-8 text-xs text-slate-700 print-avoid-break">
           <div className="text-center">
             <div>Mengetahui,</div>
             <div className="font-bold">Ketua Umum HMPS SI</div>

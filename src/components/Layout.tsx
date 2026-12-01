@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
   CalendarDays,
+  Check,
   ChevronDown,
   ClipboardList,
   FileCheck2,
@@ -39,6 +40,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     activeTab,
     setActiveTab,
     selectedPeriodId,
+    selectedPeriod,
     setSelectedPeriodId,
     globalSearch,
     setGlobalSearch,
@@ -53,7 +55,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [periodMenuOpen, setPeriodMenuOpen] = useState(false);
   const [clearLoading, setClearLoading] = useState(false);
+  const periodMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!periodMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (
+        periodMenuRef.current &&
+        !periodMenuRef.current.contains(e.target as Node)
+      ) {
+        setPeriodMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [periodMenuOpen]);
 
   const firstName = currentUser?.nama.split(' ')[0] || 'Pengurus';
 
@@ -220,21 +238,64 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <label htmlFor="sidebar-period-select" className="sr-only">
-          Pilih Periode Kepengurusan
-        </label>
-        <select
-          id="sidebar-period-select"
-          value={selectedPeriodId}
-          onChange={(e) => setSelectedPeriodId(e.target.value)}
-          className="w-full mt-1 mb-3 px-3 py-2 rounded-xl bg-white/15 border border-white/25 text-xs font-semibold text-white focus:outline-none focus:bg-blue-800 cursor-pointer"
-        >
-          {state.periods.map((p) => (
-            <option key={p.id} value={p.id} className="text-slate-900 bg-white">
-              {p.nama} {p.status === 'aktif' ? '(Aktif)' : '(Arsip)'}
-            </option>
-          ))}
-        </select>
+        <div ref={periodMenuRef} className="relative mt-1 mb-3">
+          <button
+            id="sidebar-period-select"
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={periodMenuOpen}
+            aria-label="Pilih Periode Kepengurusan"
+            onClick={() => setPeriodMenuOpen((prev) => !prev)}
+            className="w-full px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-semibold text-white text-left flex items-center justify-between gap-2 transition-colors focus:outline-none focus:bg-blue-800 cursor-pointer"
+          >
+            <span className="whitespace-normal break-words leading-snug">
+              {selectedPeriod
+                ? `${selectedPeriod.nama} ${selectedPeriod.status === 'aktif' ? '(Aktif)' : '(Arsip)'}`
+                : 'Belum ada periode'}
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 shrink-0 text-white/85 transition-transform ${
+                periodMenuOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {periodMenuOpen && state.periods.length > 0 && (
+            <div
+              role="listbox"
+              aria-labelledby="sidebar-period-select"
+              className="absolute bottom-full left-0 right-0 mb-1.5 bg-white rounded-xl border border-blue-100 shadow-xl p-1.5 z-50 max-h-56 overflow-y-auto space-y-1"
+            >
+              {state.periods.map((p) => {
+                const isSelected = p.id === selectedPeriod?.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => {
+                      setSelectedPeriodId(p.id);
+                      setPeriodMenuOpen(false);
+                    }}
+                    className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-start justify-between gap-2 transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-blue-50 text-blue-800 font-bold'
+                        : 'text-slate-700 hover:bg-slate-50 font-medium'
+                    }`}
+                  >
+                    <span className="whitespace-normal break-words leading-snug">
+                      {p.nama} {p.status === 'aktif' ? '(Aktif)' : '(Arsip)'}
+                    </span>
+                    {isSelected && (
+                      <Check className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         <button
           type="button"
@@ -249,7 +310,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-[#F4F8FD] flex flex-col">
+    <div className="min-h-screen bg-[#F4F8FD] flex flex-col print:block print:min-h-0 print:bg-white">
       {isDemoMode && (
         <div className="bg-blue-700 text-white px-4 sm:px-8 py-2.5 border-b border-blue-800/40 no-print">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
@@ -287,7 +348,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      <div className="flex-1 flex min-w-0">
+      <div className="flex-1 flex min-w-0 print:block">
         {/* Sidebar Desktop */}
         <aside className="hidden lg:block w-64 shrink-0 sidebar-shell sticky top-0 h-screen overflow-y-auto no-print">
           {sidebarContent}
@@ -318,7 +379,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Area Konten Utama */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col print:block">
         {/* Top Header Bar */}
         <header className="sticky top-0 z-30 bg-[#F4F8FD]/90 backdrop-blur-md border-b border-blue-100/80 px-4 sm:px-8 py-4 no-print">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
@@ -505,7 +566,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto print:p-0 print:max-w-none print:m-0">
           {children}
         </main>
       </div>

@@ -154,7 +154,7 @@ export function ActivitiesView() {
       {
         id: `rab-${Date.now()}`,
         namaItem: '',
-        satuan: 'Paket',
+        satuan: '',
         jumlah: 1,
         hargaSatuan: 0,
       },
@@ -181,7 +181,7 @@ export function ActivitiesView() {
       {
         id: `rab-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
         namaItem: '',
-        satuan: 'Unit',
+        satuan: '',
         jumlah: 1,
         hargaSatuan: 0,
       },

@@ -157,31 +157,160 @@ const EMPTY_STATE: AppState = {
   activityExpenses: [],
 };
 
+const DEMO_STATE_STORAGE_KEY = 'hmps_si_demo_state_v1';
+const DEMO_ROLE_STORAGE_KEY = 'hmps_si_demo_role_v1';
+const DEMO_PERIOD_STORAGE_KEY = 'hmps_si_demo_period_v1';
+
+const VALID_ROLES: Role[] = [
+  'admin',
+  'ketua_umum',
+  'bendahara',
+  'ketua_panitia',
+  'anggota',
+];
+
+function isValidRole(value: unknown): value is Role {
+  return typeof value === 'string' && VALID_ROLES.includes(value as Role);
+}
+
+function loadPersistedDemoState(): AppState {
+  try {
+    const raw = window.localStorage.getItem(DEMO_STATE_STORAGE_KEY);
+    if (!raw) return createDemoDataset();
+    const parsed = JSON.parse(raw) as Partial<AppState>;
+    if (
+      parsed &&
+      Array.isArray(parsed.periods) &&
+      Array.isArray(parsed.users) &&
+      Array.isArray(parsed.members) &&
+      Array.isArray(parsed.activities) &&
+      Array.isArray(parsed.fundRequests) &&
+      Array.isArray(parsed.cashTransactions) &&
+      Array.isArray(parsed.activityExpenses)
+    ) {
+      return parsed as AppState;
+    }
+  } catch {
+    // Gunakan dataset awal jika penyimpanan lokal belum tersedia atau rusak
+  }
+  return createDemoDataset();
+}
+
+function loadPersistedDemoRole(): Role | null {
+  try {
+    const raw = window.localStorage.getItem(DEMO_ROLE_STORAGE_KEY);
+    return isValidRole(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+function resolveDemoUserForRole(dataset: AppState, role: Role): UserAccount {
+  const fallbackUsers = createDemoDataset().users;
+  return (
+    dataset.users.find((u) => u.role === role) ||
+    fallbackUsers.find((u) => u.role === role) ||
+    dataset.users[0] ||
+    fallbackUsers[0]
+  );
+}
+
 const clamp = (val: string | undefined, max: number, fallback = ''): string => {
   const s = (val ?? fallback).trim();
   return s.length > max ? s.slice(0, max) : s;
 };
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const initialDemoBoot = useMemo(() => {
+    const savedState = loadPersistedDemoState();
+    const savedRole = loadPersistedDemoRole();
+    let savedPeriodId = '';
+    try {
+      savedPeriodId = window.localStorage.getItem(DEMO_PERIOD_STORAGE_KEY) || '';
+    } catch {
+      savedPeriodId = '';
+    }
+    return { savedState, savedRole, savedPeriodId };
+  }, []);
+
   const [firestoreState, setFirestoreState] = useState<AppState>(EMPTY_STATE);
-  const [demoState, setDemoState] = useState<AppState>(() => createDemoDataset());
-  const [isDemoMode, setIsDemoMode] = useState(false);
-  const isDemoModeRef = useRef(false);
+  const [demoState, setDemoState] = useState<AppState>(() => initialDemoBoot.savedState);
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(
+    () => initialDemoBoot.savedRole !== null
+  );
+  const isDemoModeRef = useRef(initialDemoBoot.savedRole !== null);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(
+    () => initialDemoBoot.savedRole === null
+  );
   const [dataLoading, setDataLoading] = useState(false);
-  const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(() =>
+    initialDemoBoot.savedRole
+      ? resolveDemoUserForRole(initialDemoBoot.savedState, initialDemoBoot.savedRole)
+      : null
+  );
   const [fatalError, setFatalError] = useState<Error | null>(null);
 
   const [activeTab, setActiveTab] = useState<PageTab>('dashboard');
   const [globalSearch, setGlobalSearch] = useState('');
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const [selectedPeriodId, setSelectedPeriodId] = useState<string>('per-2026');
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string>(() => {
+    if (initialDemoBoot.savedRole) {
+      const hasSavedPeriod = initialDemoBoot.savedState.periods.some(
+        (p) => p.id === initialDemoBoot.savedPeriodId
+      );
+      if (hasSavedPeriod) return initialDemoBoot.savedPeriodId;
+      const active =
+        initialDemoBoot.savedState.periods.find((p) => p.status === 'aktif') ||
+        initialDemoBoot.savedState.periods[0];
+      return active?.id || 'per-demo-2026';
+    }
+    return 'per-2026';
+  });
   const [clearModalOpen, setClearModalOpen] = useState(false);
 
   isDemoModeRef.current = isDemoMode;
   const state = isDemoMode ? demoState : firestoreState;
   const setState = setFirestoreState;
+
+  // Simpan perubahan data Mode Demo ke localStorage agar persisten lintas refresh & tab
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        DEMO_STATE_STORAGE_KEY,
+        JSON.stringify(demoState)
+      );
+    } catch {
+      // Abaikan jika kapasitas penyimpanan browser penuh
+    }
+  }, [demoState]);
+
+  useEffect(() => {
+    if (!isDemoMode || !selectedPeriodId) return;
+    try {
+      window.localStorage.setItem(DEMO_PERIOD_STORAGE_KEY, selectedPeriodId);
+    } catch {
+      // Abaikan error storage
+    }
+  }, [isDemoMode, selectedPeriodId]);
+
+  // Sinkronkan perubahan demoState antar tab pada browser yang sama
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === DEMO_STATE_STORAGE_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue) as AppState;
+          if (parsed && Array.isArray(parsed.periods)) {
+            setDemoState(parsed);
+          }
+        } catch {
+          // Abaikan data tidak valid
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   if (fatalError) {
     throw fatalError;
@@ -419,6 +548,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       setIsDemoMode(false);
       isDemoModeRef.current = false;
+      try {
+        window.localStorage.removeItem(DEMO_ROLE_STORAGE_KEY);
+      } catch {
+        // Abaikan error storage
+      }
 
       try {
         setDataLoading(true);
@@ -821,6 +955,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await signInWithPopup(auth, googleProvider);
       setIsDemoMode(false);
       isDemoModeRef.current = false;
+      try {
+        window.localStorage.removeItem(DEMO_ROLE_STORAGE_KEY);
+      } catch {
+        // Abaikan error storage
+      }
       setActiveTab('dashboard');
       setGlobalSearch('');
       addToast('success', 'Berhasil masuk ke sistem HMPS SI.');
@@ -843,18 +982,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const enterDemoMode = (role: Role) => {
-    const fallbackUsers = createDemoDataset().users;
-    const demoUser =
-      demoState.users.find((u) => u.role === role) ||
-      fallbackUsers.find((u) => u.role === role) ||
-      demoState.users[0] ||
-      fallbackUsers[0];
+    const latestDemoState = loadPersistedDemoState();
+    setDemoState(latestDemoState);
+    const demoUser = resolveDemoUserForRole(latestDemoState, role);
 
     isDemoModeRef.current = true;
     setIsDemoMode(true);
     setCurrentUser(demoUser);
+    try {
+      window.localStorage.setItem(DEMO_ROLE_STORAGE_KEY, role);
+    } catch {
+      // Abaikan error storage
+    }
+
     const activeDemoPeriod =
-      demoState.periods.find((p) => p.status === 'aktif') || demoState.periods[0];
+      latestDemoState.periods.find((p) => p.status === 'aktif') ||
+      latestDemoState.periods[0];
     if (activeDemoPeriod) {
       setSelectedPeriodId(activeDemoPeriod.id);
     }
@@ -871,7 +1014,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setGlobalSearch('');
       setActiveTab('dashboard');
       setClearModalOpen(false);
-      addToast('info', 'Anda telah keluar dari Mode Demo.');
+      try {
+        window.localStorage.removeItem(DEMO_ROLE_STORAGE_KEY);
+      } catch {
+        // Abaikan error storage
+      }
+      addToast('info', 'Anda telah keluar dari Mode Demo. Perubahan data demo tetap tersimpan.');
       return;
     }
     await signOut(auth);
@@ -961,7 +1109,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const cleanItems = activity.rabItems.slice(0, 50).map((item) => ({
       id: item.id,
       namaItem: clamp(item.namaItem, 120, 'Item'),
-      satuan: clamp(item.satuan, 30, 'Unit'),
+      satuan: clamp(item.satuan, 30, ''),
       jumlah: Math.max(1, Number(item.jumlah) || 1),
       hargaSatuan: Math.max(0, Number(item.hargaSatuan) || 0),
     }));
@@ -2198,6 +2346,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (isDemoMode) {
       const fresh = createDemoDataset();
       setDemoState(fresh);
+      try {
+        window.localStorage.setItem(DEMO_STATE_STORAGE_KEY, JSON.stringify(fresh));
+      } catch {
+        // Abaikan error storage
+      }
       const matchingUser =
         fresh.users.find((u) => u.role === currentUser?.role) || fresh.users[0];
       setCurrentUser(matchingUser);

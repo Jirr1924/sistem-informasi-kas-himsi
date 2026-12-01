@@ -151,7 +151,7 @@ export function ToastContainer() {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none no-print">
+    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 max-w-md w-[calc(100vw-2rem)] pointer-events-none no-print">
       {toasts.map((toast) => {
         const icon =
           toast.type === 'success' ? (
@@ -172,7 +172,7 @@ export function ToastContainer() {
         return (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl border shadow-lg ${border}`}
+            className={`pointer-events-auto w-full flex items-start gap-3 p-3.5 rounded-2xl border shadow-lg ${border}`}
           >
             {icon}
             <p className="text-sm font-medium text-slate-800 flex-1 leading-snug">

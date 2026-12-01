@@ -40,8 +40,8 @@ export function DashboardView() {
   const monthlyCashData = useMemo<MonthlyCashPoint[]>(() => {
     const map = new Map<string, { masuk: number; keluar: number }>();
     periodCashTransactions.forEach((tx) => {
-      const monthKey = tx.tanggal.slice(0, 7); // YYYY-MM
-      if (!monthKey) return;
+      const monthKey = tx.tanggal?.trim().slice(0, 7); // YYYY-MM
+      if (!monthKey || !/^\d{4}-\d{2}$/.test(monthKey)) return;
       const curr = map.get(monthKey) || { masuk: 0, keluar: 0 };
       if (tx.tipe === 'masuk') curr.masuk += tx.nominal;
       else curr.keluar += tx.nominal;
@@ -65,9 +65,7 @@ export function DashboardView() {
     periodCashTransactions
       .filter((t) => t.tipe === 'keluar')
       .forEach((t) => {
-        const key = t.activityNama
-          ? t.activityNama.split(' ').slice(0, 3).join(' ')
-          : t.kategori;
+        const key = t.activityNama || t.kategori;
         map.set(key, (map.get(key) || 0) + t.nominal);
       });
 
@@ -98,6 +96,7 @@ export function DashboardView() {
 
   const featuredActivities = useMemo(() => {
     const q = globalSearch.trim().toLowerCase();
+    const limit = currentUser?.role === 'anggota' ? 6 : 3;
     return periodActivities
       .filter((a) => {
         if (!q) return true;
@@ -106,8 +105,8 @@ export function DashboardView() {
           a.divisi.toLowerCase().includes(q)
         );
       })
-      .slice(0, 3);
-  }, [periodActivities, globalSearch]);
+      .slice(0, limit);
+  }, [periodActivities, globalSearch, currentUser?.role]);
 
   const waitingCount = periodFundRequests.filter(
     (r) => r.status === 'Menunggu'
@@ -359,18 +358,18 @@ export function DashboardView() {
 
       {/* Daftar Pengajuan Terbaru & Serapan Anggaran Kegiatan */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Pengajuan Dana Terbaru */}
-        <div className="lg:col-span-6 surface-card rounded-3xl p-6">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <div>
-              <h3 className="text-base font-bold text-slate-900">
-                Pengajuan Dana Terbaru
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Pantauan status persetujuan dan pencairan dana
-              </p>
-            </div>
-            {currentUser?.role !== 'anggota' && (
+        {/* Pengajuan Dana Terbaru (disembunyikan untuk peran Anggota) */}
+        {currentUser?.role !== 'anggota' && (
+          <div className="lg:col-span-6 surface-card rounded-3xl p-6">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Pengajuan Dana Terbaru
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Pantauan status persetujuan dan pencairan dana
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setActiveTab('pengajuan')}
@@ -378,45 +377,49 @@ export function DashboardView() {
               >
                 Lihat Semua
               </button>
-            )}
-          </div>
+            </div>
 
-          <div className="space-y-3">
-            {filteredRequests.length === 0 ? (
-              <p className="text-sm text-slate-400 py-8 text-center">
-                Belum ada pengajuan dana yang sesuai pencarian.
-              </p>
-            ) : (
-              filteredRequests.map((req) => (
-                <div
-                  key={req.id}
-                  className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-blue-200 transition-colors"
-                >
-                  <div className="min-w-0">
-                    <div className="text-sm font-bold text-slate-900 truncate">
-                      {req.activityNama}
+            <div className="space-y-3">
+              {filteredRequests.length === 0 ? (
+                <p className="text-sm text-slate-400 py-8 text-center">
+                  Belum ada pengajuan dana yang sesuai pencarian.
+                </p>
+              ) : (
+                filteredRequests.map((req) => (
+                  <div
+                    key={req.id}
+                    className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-blue-200 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-slate-900 truncate">
+                        {req.activityNama}
+                      </div>
+                      <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-1.5">
+                        <span>{req.divisi}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{formatShortDateID(req.tanggalPengajuan)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono font-semibold text-slate-700 tabular-nums">
+                          {formatRupiah(req.totalNominal)}
+                        </span>
+                      </div>
                     </div>
-                    <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-1.5">
-                      <span>{req.divisi}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{formatShortDateID(req.tanggalPengajuan)}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono font-semibold text-slate-700 tabular-nums">
-                        {formatRupiah(req.totalNominal)}
-                      </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <RequestStatusLabel status={req.status} />
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <RequestStatusLabel status={req.status} />
-                  </div>
-                </div>
-              ))
-            )}
+                ))
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Realisasi & Serapan Anggaran Kegiatan */}
-        <div className="lg:col-span-6 surface-card rounded-3xl p-6">
+        <div
+          className={`${
+            currentUser?.role === 'anggota' ? 'lg:col-span-12' : 'lg:col-span-6'
+          } surface-card rounded-3xl p-6`}
+        >
           <div className="flex items-center justify-between gap-3 mb-4">
             <div>
               <h3 className="text-base font-bold text-slate-900">
@@ -435,7 +438,13 @@ export function DashboardView() {
             </button>
           </div>
 
-          <div className="space-y-4">
+          <div
+            className={
+              currentUser?.role === 'anggota' && featuredActivities.length > 0
+                ? 'grid grid-cols-1 md:grid-cols-2 gap-4'
+                : 'space-y-4'
+            }
+          >
             {featuredActivities.length === 0 ? (
               <p className="text-sm text-slate-400 py-8 text-center">
                 Belum ada kegiatan terdaftar pada periode ini.

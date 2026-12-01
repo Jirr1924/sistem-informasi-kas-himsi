@@ -209,7 +209,7 @@ export function LoginPage() {
               Pilih peran untuk langsung mencoba alur aplikasi tanpa login Google
               menggunakan data contoh lokal terpisah.
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {DEMO_ROLE_BUTTONS.map((btn, idx) => {
                 const roleMeta = ROLE_LIST.find((r) => r.role === btn.role);
                 const isLastOdd = idx === DEMO_ROLE_BUTTONS.length - 1;
@@ -218,22 +218,22 @@ export function LoginPage() {
                     key={btn.role}
                     type="button"
                     onClick={() => enterDemoMode(btn.role)}
-                    className={`text-left p-2.5 rounded-2xl border border-blue-100 bg-blue-50/40 hover:bg-blue-50 hover:border-blue-300 transition-colors cursor-pointer flex items-center gap-2.5 ${
-                      isLastOdd ? 'sm:col-span-2' : ''
+                    className={`text-left p-3 min-h-[76px] rounded-2xl border border-blue-100 bg-blue-50/40 hover:bg-blue-50 hover:border-blue-300 transition-colors cursor-pointer flex items-start gap-2.5 ${
+                      isLastOdd ? 'sm:col-span-2 min-h-[64px]' : ''
                     }`}
                   >
                     <span
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                         roleMeta?.badge || 'bg-blue-100 text-blue-700'
                       }`}
                     >
                       {roleMeta?.icon}
                     </span>
-                    <span className="min-w-0">
-                      <span className="block text-xs font-bold text-slate-900 truncate">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs font-bold text-slate-900 leading-snug whitespace-normal">
                         {btn.label}
                       </span>
-                      <span className="block text-[11px] text-slate-500 truncate">
+                      <span className="block text-[11px] text-slate-500 leading-snug whitespace-normal mt-0.5">
                         {btn.subtitle}
                       </span>
                     </span>
