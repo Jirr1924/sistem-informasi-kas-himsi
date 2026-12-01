@@ -33,6 +33,7 @@ const PAGE_TITLES: Record<PageTab, string> = {
 export function Layout({ children }: { children: React.ReactNode }) {
   const {
     state,
+    isDemoMode,
     currentUser,
     isSuperAdmin,
     activeTab,
@@ -237,22 +238,60 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
         <button
           type="button"
-          onClick={logout}
+          onClick={() => void logout()}
           className="w-full py-2 px-3 rounded-xl bg-white text-blue-700 hover:bg-blue-50 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
         >
           <LogOut className="w-3.5 h-3.5" />
-          Keluar / Ganti Akun
+          {isDemoMode ? 'Keluar dari Demo' : 'Keluar / Ganti Akun'}
         </button>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#F4F8FD] flex">
-      {/* Sidebar Desktop */}
-      <aside className="hidden lg:block w-64 shrink-0 sidebar-shell sticky top-0 h-screen overflow-y-auto no-print">
-        {sidebarContent}
-      </aside>
+    <div className="min-h-screen bg-[#F4F8FD] flex flex-col">
+      {isDemoMode && (
+        <div className="bg-blue-700 text-white px-4 sm:px-8 py-2.5 border-b border-blue-800/40 no-print">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium min-w-0">
+              <span className="px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-extrabold tracking-wider uppercase shrink-0">
+                MODE DEMO
+              </span>
+              <span className="text-blue-50 truncate">
+                Simulasi sebagai{' '}
+                <strong className="text-white">
+                  {currentUser ? getRoleLabel(currentUser.role) : ''}
+                </strong>{' '}
+                (data lokal terpisah dari Firestore)
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={resetDemoData}
+                className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset Demo
+              </button>
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="px-3.5 py-1.5 rounded-xl bg-white text-blue-700 hover:bg-blue-50 text-xs font-bold shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Keluar dari Demo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="flex-1 flex min-w-0">
+        {/* Sidebar Desktop */}
+        <aside className="hidden lg:block w-64 shrink-0 sidebar-shell sticky top-0 h-screen overflow-y-auto no-print">
+          {sidebarContent}
+        </aside>
 
       {/* Drawer Sidebar Mobile */}
       {mobileMenuOpen && (
@@ -442,7 +481,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                         className="w-full py-1.5 px-2.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <LogOut className="w-3.5 h-3.5" />
-                        Keluar
+                        {isDemoMode ? 'Keluar dari Demo' : 'Keluar'}
                       </button>
                     </div>
                   </div>
@@ -469,6 +508,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
           {children}
         </main>
+      </div>
       </div>
 
       {/* Modal Bersihkan Data Dummy / Operasional (Khusus Admin Utama) */}

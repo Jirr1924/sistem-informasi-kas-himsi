@@ -1,13 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Building2,
   ClipboardCheck,
+  PlayCircle,
   ShieldCheck,
   UserCheck,
   Users,
   Wallet,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { DEMO_ROLE_BUTTONS } from '../data/demoData';
+import { auth } from '../firebase';
 import { Role } from '../types/hmps';
 import { getRoleDescription, getRoleLabel } from '../utils/format';
 
@@ -40,15 +43,53 @@ const ROLE_LIST: { role: Role; badge: string; icon: React.ReactNode }[] = [
 ];
 
 export function LoginPage() {
-  const { loginWithGoogle } = useApp();
+  const { loginWithGoogle, enterDemoMode } = useApp();
   const [signingIn, setSigningIn] = useState(false);
+  const attemptRef = useRef(0);
+
+  // Pastikan tombol login Google kembali aktif jika popup ditutup user
+  // tanpa memicu rejection dari SDK (misalnya karena COOP / iframe browser).
+  useEffect(() => {
+    if (!signingIn) return;
+    const currentAttempt = attemptRef.current;
+    let focusTimer: number | undefined;
+
+    const handleWindowReturn = () => {
+      if (document.visibilityState === 'hidden') return;
+      window.clearTimeout(focusTimer);
+      focusTimer = window.setTimeout(() => {
+        if (attemptRef.current === currentAttempt && !auth.currentUser) {
+          setSigningIn(false);
+        }
+      }, 1200);
+    };
+
+    window.addEventListener('focus', handleWindowReturn);
+    document.addEventListener('visibilitychange', handleWindowReturn);
+
+    const fallbackTimer = window.setTimeout(() => {
+      if (attemptRef.current === currentAttempt && !auth.currentUser) {
+        setSigningIn(false);
+      }
+    }, 15000);
+
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.clearTimeout(fallbackTimer);
+      window.removeEventListener('focus', handleWindowReturn);
+      document.removeEventListener('visibilitychange', handleWindowReturn);
+    };
+  }, [signingIn]);
 
   const handleGoogleLogin = async () => {
+    const thisAttempt = ++attemptRef.current;
     setSigningIn(true);
     try {
       await loginWithGoogle();
     } finally {
-      setSigningIn(false);
+      if (attemptRef.current === thisAttempt) {
+        setSigningIn(false);
+      }
     }
   };
 
@@ -113,9 +154,9 @@ export function LoginPage() {
           </div>
         </div>
 
-        {/* Panel Kanan: Login Google Firebase Auth */}
+        {/* Panel Kanan: Login Google Firebase Auth + Mode Demo */}
         <div className="lg:col-span-5 surface-card rounded-3xl p-6 sm:p-8 flex flex-col justify-center">
-          <div className="mb-7">
+          <div className="mb-6">
             <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
               <ShieldCheck className="w-5 h-5" />
             </div>
@@ -156,7 +197,53 @@ export function LoginPage() {
             <span>{signingIn ? 'Menghubungkan ke Google...' : 'Masuk dengan Akun Google'}</span>
           </button>
 
-          <div className="mt-8 p-4 rounded-2xl bg-blue-50/70 border border-blue-100">
+          {/* Bagian Mode Demo */}
+          <div className="mt-6 pt-5 border-t border-slate-100">
+            <div className="flex items-center gap-2 mb-1.5">
+              <PlayCircle className="w-4 h-4 text-blue-600 shrink-0" />
+              <h3 className="text-xs font-bold text-slate-900">
+                Mode Demo — untuk presentasi dan pengujian
+              </h3>
+            </div>
+            <p className="text-xs text-slate-500 mb-3 leading-relaxed">
+              Pilih peran untuk langsung mencoba alur aplikasi tanpa login Google
+              menggunakan data contoh lokal terpisah.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {DEMO_ROLE_BUTTONS.map((btn, idx) => {
+                const roleMeta = ROLE_LIST.find((r) => r.role === btn.role);
+                const isLastOdd = idx === DEMO_ROLE_BUTTONS.length - 1;
+                return (
+                  <button
+                    key={btn.role}
+                    type="button"
+                    onClick={() => enterDemoMode(btn.role)}
+                    className={`text-left p-2.5 rounded-2xl border border-blue-100 bg-blue-50/40 hover:bg-blue-50 hover:border-blue-300 transition-colors cursor-pointer flex items-center gap-2.5 ${
+                      isLastOdd ? 'sm:col-span-2' : ''
+                    }`}
+                  >
+                    <span
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                        roleMeta?.badge || 'bg-blue-100 text-blue-700'
+                      }`}
+                    >
+                      {roleMeta?.icon}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-xs font-bold text-slate-900 truncate">
+                        {btn.label}
+                      </span>
+                      <span className="block text-[11px] text-slate-500 truncate">
+                        {btn.subtitle}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mt-6 p-4 rounded-2xl bg-blue-50/70 border border-blue-100">
             <h3 className="text-xs font-bold text-blue-900 mb-2">
               Alur Utama Pengelolaan Dana
             </h3>
