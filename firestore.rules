@@ -374,7 +374,7 @@ service cloud.firestore {
       allow get: if isValidId(activityId) && isActiveUser()
         && (existing().isPublished == true || existing().createdByUid == request.auth.uid || isOfficer());
       allow list: if isActiveUser() && resource.data.orgId == 'hmps-si'
-        && (resource.data.isPublished == true || resource.data.createdByUid == request.auth.uid || isBootstrappedAdmin());
+        && (resource.data.isPublished == true || resource.data.createdByUid == request.auth.uid || isOfficer());
       allow create: if isValidId(activityId) && isOfficer() && isValidActivity(incoming())
         && existsAfter(/databases/$(database)/documents/periods/$(incoming().periodId))
         && incoming().createdByUid == request.auth.uid
@@ -396,7 +396,7 @@ service cloud.firestore {
       allow get: if isValidId(requestId) && isActiveUser()
         && (existing().pengajuUid == request.auth.uid || isOfficer());
       allow list: if isActiveUser() && resource.data.orgId == 'hmps-si'
-        && (resource.data.pengajuUid == request.auth.uid || resource.data.status in ['Menunggu', 'Disetujui', 'Ditolak', 'Dicairkan'] || isBootstrappedAdmin());
+        && (resource.data.pengajuUid == request.auth.uid || isOfficer());
       allow create: if isValidId(requestId) && isOfficer() && isValidFundRequestBase(incoming())
         && existsAfter(/databases/$(database)/documents/periods/$(incoming().periodId))
         && existsAfter(/databases/$(database)/documents/activities/$(incoming().activityId))

@@ -827,9 +827,75 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return () => unsubSelf();
     }
 
+    let cancelled = false;
     const unsubs: (() => void)[] = [];
 
     const onSnapErr = (path: string) => (err: unknown) => {
+      const errCode = (err as { code?: string })?.code || '';
+      const errMsg = err instanceof Error ? err.message : String(err);
+      const isPermErr =
+        errCode === 'permission-denied' ||
+        errMsg.toLowerCase().includes('missing or insufficient permissions');
+
+      if (isPermErr && !isAdminEmail) {
+        void getDoc(doc(db, 'users', firebaseUser.uid))
+          .then((snap) => {
+            if (cancelled) return;
+            if (snap.exists()) {
+              const data = snap.data();
+              const resolvedStatus = resolveAccountStatus(
+                data.status,
+                data.aktif,
+                false
+              );
+              const resolvedRole: Role =
+                data.role === 'admin'
+                  ? 'anggota'
+                  : (data.role as Role) || 'anggota';
+
+              if (resolvedStatus !== 'Aktif') {
+                setState(EMPTY_STATE);
+                setCurrentUser((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        role: resolvedRole,
+                        status: resolvedStatus,
+                        aktif: false,
+                      }
+                    : prev
+                );
+                return;
+              }
+              if (resolvedRole !== currentUser.role) {
+                setCurrentUser((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        role: resolvedRole,
+                      }
+                    : prev
+                );
+                return;
+              }
+            }
+            try {
+              handleFirestoreError(err, OperationType.LIST, path);
+            } catch (thrown) {
+              setFatalError(thrown as Error);
+            }
+          })
+          .catch(() => {
+            if (cancelled) return;
+            try {
+              handleFirestoreError(err, OperationType.LIST, path);
+            } catch (thrown) {
+              setFatalError(thrown as Error);
+            }
+          });
+        return;
+      }
+
       try {
         handleFirestoreError(err, OperationType.LIST, path);
       } catch (thrown) {
@@ -907,10 +973,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
 
     // 3. Activities
-    const canListAllActivities =
+    const isAdminOrOfficer =
+      (firebaseUser.email === BOOTSTRAPPED_ADMIN_EMAIL &&
+        firebaseUser.emailVerified) ||
+      currentUser.role !== 'anggota';
+    const isBootstrappedAdminSession =
       firebaseUser.email === BOOTSTRAPPED_ADMIN_EMAIL &&
       firebaseUser.emailVerified;
-    const activitiesQuery = canListAllActivities
+    const activitiesQuery = isAdminOrOfficer
       ? query(collection(db, 'activities'), where('orgId', '==', ORG_ID))
       : query(
           collection(db, 'activities'),
@@ -995,6 +1065,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           onSnapErr('fundRequests')
         )
       );
+    } else {
+      setState((prev) =>
+        prev.fundRequests.length === 0 ? prev : { ...prev, fundRequests: [] }
+      );
     }
 
     // 5. Cash Transactions
@@ -1073,7 +1147,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
 
     // 7. Users list (hanya 1 akun Admin Utama yang dapat melihat semua user; lainnya hanya profil sendiri)
-    const usersQuery = canListAllActivities
+    const usersQuery = isBootstrappedAdminSession
       ? collection(db, 'users')
       : query(collection(db, 'users'), where('uid', '==', firebaseUser.uid));
     unsubs.push(
@@ -1087,7 +1161,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 d.id === firebaseUser.uid ? firebaseUser.email || '' : 'Terisolasi';
               let nim = '-';
 
-              if (canListAllActivities || d.id === firebaseUser.uid) {
+              if (isBootstrappedAdminSession || d.id === firebaseUser.uid) {
                 try {
                   const privSnap = await getDoc(
                     doc(db, 'users', d.id, 'private', 'info')
@@ -1103,7 +1177,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
               const isRowAdmin =
                 email === BOOTSTRAPPED_ADMIN_EMAIL ||
-                (d.id === firebaseUser.uid && canListAllActivities);
+                (d.id === firebaseUser.uid && isBootstrappedAdminSession);
               const resolvedRole: Role = isRowAdmin
                 ? 'admin'
                 : data.role === 'admin'
@@ -1142,6 +1216,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
 
     return () => {
+      cancelled = true;
       unsubs.forEach((u) => u());
     };
   }, [isDemoMode, firebaseUser, currentUser?.id, currentUser?.role, currentUser?.status]);
