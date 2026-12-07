@@ -1,16 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import {
   CalendarRange,
+  Check,
   CheckCircle2,
+  Clock,
   Edit3,
   Plus,
+  RotateCcw,
   Shield,
+  ShieldOff,
   Trash2,
   Users,
   X,
+  XCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { Member, Period, Role, UserAccount } from '../types/hmps';
+import { BOOTSTRAPPED_ADMIN_EMAIL } from '../firebase';
+import { AccountStatus, Member, Period, Role, UserAccount } from '../types/hmps';
 import { getRoleLabel } from '../utils/format';
 import { ConfirmDialog } from './SharedUI';
 
@@ -38,8 +44,10 @@ export function OrganizationView() {
     deletePeriod,
     saveUser,
     toggleUserRole,
+    updateUserStatus,
     setClearModalOpen,
     globalSearch,
+    addToast,
   } = useApp();
 
   const isAdmin = isSuperAdmin;
@@ -82,7 +90,23 @@ export function OrganizationView() {
   const [uRole, setURole] = useState<Role>('anggota');
   const [uDivisi, setUDivisi] = useState('Kominfo');
   const [uJabatan, setUJabatan] = useState('');
-  const [uAktif, setUAktif] = useState(true);
+  const [uStatus, setUStatus] = useState<AccountStatus>('Aktif');
+
+  const isProtectedAdmin = (u?: UserAccount | null) =>
+    Boolean(
+      u &&
+        (u.id === currentUser?.id ||
+          u.role === 'admin' ||
+          u.email === BOOTSTRAPPED_ADMIN_EMAIL)
+    );
+
+  const pendingUsers = useMemo(
+    () =>
+      state.users.filter(
+        (u) => u.status === 'Menunggu' && !isProtectedAdmin(u)
+      ),
+    [state.users, currentUser?.id]
+  );
 
   const filteredMembers = useMemo(() => {
     const q = globalSearch.trim().toLowerCase();
@@ -104,12 +128,21 @@ export function OrganizationView() {
       return (
         u.nama.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
+        u.status.toLowerCase().includes(q) ||
         getRoleLabel(u.role).toLowerCase().includes(q)
       );
     });
   }, [state.users, globalSearch]);
 
   const openMemberModal = (m?: Member) => {
+    if (!m && state.periods.length === 0) {
+      addToast(
+        'info',
+        'Buat Periode Kepengurusan terlebih dahulu sebelum menambahkan data anggota.'
+      );
+      setSubTab('periode');
+      return;
+    }
     if (m) {
       setEditMemberId(m.id);
       setMNim(m.nim);
@@ -134,7 +167,7 @@ export function OrganizationView() {
 
   const handleSubmitMember = (e: React.FormEvent) => {
     e.preventDefault();
-    saveMember({
+    const ok = saveMember({
       id: editMemberId,
       periodId: selectedPeriodId,
       nim: mNim.trim(),
@@ -145,7 +178,9 @@ export function OrganizationView() {
       status: mStatus,
       kontak: mKontak.trim(),
     });
-    setMemberModalOpen(false);
+    if (ok) {
+      setMemberModalOpen(false);
+    }
   };
 
   const openPeriodModal = (p?: Period) => {
@@ -164,14 +199,14 @@ export function OrganizationView() {
       setPSelesai(2028);
       setPKetum('');
       setPBendahara('');
-      setPStatus('arsip');
+      setPStatus(state.periods.length === 0 ? 'aktif' : 'arsip');
     }
     setPeriodModalOpen(true);
   };
 
   const handleSubmitPeriod = (e: React.FormEvent) => {
     e.preventDefault();
-    savePeriod({
+    const ok = savePeriod({
       id: editPeriodId,
       nama: pNama.trim(),
       tahunMulai: Number(pMulai),
@@ -180,7 +215,9 @@ export function OrganizationView() {
       bendahara: pBendahara.trim(),
       status: pStatus,
     });
-    setPeriodModalOpen(false);
+    if (ok) {
+      setPeriodModalOpen(false);
+    }
   };
 
   const openUserModal = (u?: UserAccount) => {
@@ -192,7 +229,7 @@ export function OrganizationView() {
       setURole(u.role);
       setUDivisi(u.divisi);
       setUJabatan(u.jabatan);
-      setUAktif(u.aktif);
+      setUStatus(isProtectedAdmin(u) ? 'Aktif' : u.status);
     } else {
       setEditUserId(undefined);
       setUNama('');
@@ -201,25 +238,31 @@ export function OrganizationView() {
       setURole('ketua_panitia');
       setUDivisi('Kominfo');
       setUJabatan('Ketua Divisi');
-      setUAktif(true);
+      setUStatus('Aktif');
     }
     setUserModalOpen(true);
   };
 
   const handleSubmitUser = (e: React.FormEvent) => {
     e.preventDefault();
-    saveUser({
+    const editingTarget = state.users.find((u) => u.id === editUserId);
+    const protectedTarget = isProtectedAdmin(editingTarget);
+    const finalStatus: AccountStatus = protectedTarget ? 'Aktif' : uStatus;
+    const ok = saveUser({
       id: editUserId,
       nama: uNama.trim(),
       email: uEmail.trim(),
       password: '',
       nim: uNim.trim(),
-      role: uRole,
+      role: protectedTarget ? 'admin' : uRole,
       divisi: uDivisi,
       jabatan: uJabatan.trim(),
-      aktif: uAktif,
+      status: finalStatus,
+      aktif: finalStatus === 'Aktif',
     });
-    setUserModalOpen(false);
+    if (ok) {
+      setUserModalOpen(false);
+    }
   };
 
   return (
@@ -262,7 +305,18 @@ export function OrganizationView() {
               }`}
             >
               <Shield className="w-4 h-4" />
-              Akun & Hak Akses ({state.users.length})
+              <span>Akun & Hak Akses ({state.users.length})</span>
+              {pendingUsers.length > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                    subTab === 'pengguna'
+                      ? 'bg-amber-400 text-slate-900'
+                      : 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30'
+                  }`}
+                >
+                  {pendingUsers.length} Menunggu
+                </span>
+              )}
             </button>
           )}
         </div>
@@ -303,7 +357,24 @@ export function OrganizationView() {
 
       {/* Konten Tab Anggota */}
       {subTab === 'anggota' && (
-        <div className="surface-card rounded-3xl overflow-hidden">
+        <div className="space-y-4">
+          {state.periods.length === 0 && (
+            <div className="rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                <strong>Periode kepengurusan belum tersedia.</strong> Buat minimal satu periode aktif terlebih dahulu sebelum menambahkan data anggota.
+              </div>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setSubTab('periode')}
+                  className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer shrink-0"
+                >
+                  Buat Periode Sekarang
+                </button>
+              )}
+            </div>
+          )}
+          <div className="surface-card rounded-3xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
@@ -392,6 +463,7 @@ export function OrganizationView() {
                 )}
               </tbody>
             </table>
+          </div>
           </div>
         </div>
       )}
@@ -485,82 +557,207 @@ export function OrganizationView() {
 
       {/* Konten Tab Akun Pengguna & Peran (Admin Only) */}
       {subTab === 'pengguna' && isAdmin && (
-        <div className="surface-card rounded-3xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="bg-slate-50/90 dark:bg-slate-800/80 text-xs font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-slate-700/80">
-                  <th className="py-3.5 px-5">Nama & NIM</th>
-                  <th className="py-3.5 px-4">Email Login</th>
-                  <th className="py-3.5 px-4">Divisi & Jabatan</th>
-                  <th className="py-3.5 px-4">Peran Sistem</th>
-                  <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-5 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filteredUsers.map((u) => (
-                  <tr key={u.id} className="hover:bg-blue-50/30 dark:hover:bg-slate-800/40">
-                    <td className="py-3.5 px-5">
-                      <div className="font-bold text-slate-900 dark:text-slate-100">{u.nama}</div>
-                      <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                        {u.nim}
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono text-xs text-slate-600 dark:text-slate-300">
-                      {u.email}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                        {u.divisi}
-                      </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">{u.jabatan}</div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      {u.id === currentUser?.id ? (
-                        <span className="inline-flex items-center px-2.5 py-1.5 rounded-xl border border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/15 text-xs font-bold text-blue-800 dark:text-blue-300">
-                          Admin Utama (Terkunci)
+        <div className="space-y-5">
+          {/* Antrean Persetujuan Akun Baru (Menunggu) */}
+          <div className="surface-card rounded-3xl p-5 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                  <Clock className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                    Persetujuan Akun Baru ({pendingUsers.length})
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Pengguna Google baru otomatis terdaftar sebagai Anggota berstatus Menunggu hingga disetujui Admin.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {pendingUsers.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 px-4 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+                Tidak ada akun baru yang sedang menunggu persetujuan Admin.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {pendingUsers.map((u) => (
+                  <div
+                    key={u.id}
+                    className="rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+                          {u.nama}
                         </span>
-                      ) : (
-                        <select
-                          value={u.role}
-                          onChange={(e) =>
-                            toggleUserRole(u.id, e.target.value as Role)
-                          }
-                          className="px-2.5 py-1.5 rounded-xl border border-blue-200 dark:border-slate-700 bg-blue-50/60 dark:bg-slate-800 text-xs font-semibold text-blue-800 dark:text-blue-300 cursor-pointer"
-                        >
-                          <option value="ketua_umum">Ketua Umum</option>
-                          <option value="bendahara">Bendahara</option>
-                          <option value="ketua_panitia">Ketua Panitia / Divisi</option>
-                          <option value="anggota">Anggota</option>
-                        </select>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span
-                        className={`inline-flex px-2.5 py-1 rounded-lg border text-xs font-semibold ${
-                          u.aktif
-                            ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
-                        }`}
-                      >
-                        {u.aktif ? 'Aktif' : 'Nonaktif'}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-5 text-right">
+                        <span className="inline-flex px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-500/30 bg-amber-100 dark:bg-amber-500/20 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                          Menunggu
+                        </span>
+                      </div>
+                      <div className="text-xs font-mono text-slate-600 dark:text-slate-300 truncate mt-0.5">
+                        {u.email}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                        Peran awal: {getRoleLabel(u.role)} · {u.divisi || 'Umum'}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
-                        onClick={() => openUserModal(u)}
-                        className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-500/15 cursor-pointer"
-                        title="Edit akun pengguna"
+                        onClick={() => updateUserStatus(u.id, 'Aktif')}
+                        className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
                       >
-                        <Edit3 className="w-4 h-4" />
+                        <Check className="w-3.5 h-3.5" />
+                        Setujui
                       </button>
-                    </td>
-                  </tr>
+                      <button
+                        type="button"
+                        onClick={() => updateUserStatus(u.id, 'Ditolak')}
+                        className="px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        Tolak
+                      </button>
+                    </div>
+                  </div>
                 ))}
-              </tbody>
-            </table>
+              </div>
+            )}
+          </div>
+
+          {/* Tabel Seluruh Akun Pengguna */}
+          <div className="surface-card rounded-3xl overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-slate-50/90 dark:bg-slate-800/80 text-xs font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-slate-700/80">
+                    <th className="py-3.5 px-5">Nama & NIM</th>
+                    <th className="py-3.5 px-4">Email Login</th>
+                    <th className="py-3.5 px-4">Divisi & Jabatan</th>
+                    <th className="py-3.5 px-4">Peran Sistem</th>
+                    <th className="py-3.5 px-4">Status</th>
+                    <th className="py-3.5 px-5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {filteredUsers.map((u) => {
+                    const lockedAdmin = isProtectedAdmin(u);
+                    const statusBadgeClass =
+                      u.status === 'Aktif'
+                        ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                        : u.status === 'Menunggu'
+                          ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300'
+                          : 'bg-rose-50 dark:bg-rose-500/15 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300';
+
+                    return (
+                      <tr key={u.id} className="hover:bg-blue-50/30 dark:hover:bg-slate-800/40">
+                        <td className="py-3.5 px-5">
+                          <div className="font-bold text-slate-900 dark:text-slate-100">{u.nama}</div>
+                          <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                            {u.nim}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 font-mono text-xs text-slate-600 dark:text-slate-300">
+                          {u.email}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                            {u.divisi}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">{u.jabatan}</div>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          {lockedAdmin ? (
+                            <span className="inline-flex items-center px-2.5 py-1.5 rounded-xl border border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/15 text-xs font-bold text-blue-800 dark:text-blue-300">
+                              Admin Utama (Terkunci)
+                            </span>
+                          ) : (
+                            <select
+                              value={u.role}
+                              onChange={(e) =>
+                                toggleUserRole(u.id, e.target.value as Role)
+                              }
+                              className="px-2.5 py-1.5 rounded-xl border border-blue-200 dark:border-slate-700 bg-blue-50/60 dark:bg-slate-800 text-xs font-semibold text-blue-800 dark:text-blue-300 cursor-pointer"
+                            >
+                              <option value="ketua_umum">Ketua Umum</option>
+                              <option value="bendahara">Bendahara</option>
+                              <option value="ketua_panitia">Ketua Panitia / Divisi</option>
+                              <option value="anggota">Anggota</option>
+                            </select>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span
+                            className={`inline-flex px-2.5 py-1 rounded-lg border text-xs font-semibold whitespace-nowrap ${statusBadgeClass}`}
+                          >
+                            {u.status}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {!lockedAdmin && u.status === 'Menunggu' && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => updateUserStatus(u.id, 'Aktif')}
+                                  className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1"
+                                  title="Setujui akun"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                  Setujui
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => updateUserStatus(u.id, 'Ditolak')}
+                                  className="px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 text-xs font-semibold cursor-pointer inline-flex items-center gap-1"
+                                  title="Tolak akun"
+                                >
+                                  <XCircle className="w-3.5 h-3.5" />
+                                  Tolak
+                                </button>
+                              </>
+                            )}
+                            {!lockedAdmin && u.status === 'Aktif' && (
+                              <button
+                                type="button"
+                                onClick={() => updateUserStatus(u.id, 'Ditolak')}
+                                className="px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 text-xs font-semibold cursor-pointer inline-flex items-center gap-1"
+                                title="Nonaktifkan akun"
+                              >
+                                <ShieldOff className="w-3.5 h-3.5" />
+                                Nonaktifkan
+                              </button>
+                            )}
+                            {!lockedAdmin && u.status === 'Ditolak' && (
+                              <button
+                                type="button"
+                                onClick={() => updateUserStatus(u.id, 'Aktif')}
+                                className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1"
+                                title="Aktifkan kembali akun"
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                                Aktifkan Kembali
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => openUserModal(u)}
+                              className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-500/15 cursor-pointer"
+                              title="Edit akun pengguna"
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
@@ -597,6 +794,9 @@ export function OrganizationView() {
                   <input
                     type="text"
                     required
+                    minLength={3}
+                    maxLength={30}
+                    placeholder="Min. 3 karakter"
                     value={mNim}
                     onChange={(e) => setMNim(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-mono"
@@ -609,6 +809,8 @@ export function OrganizationView() {
                   <input
                     type="text"
                     required
+                    minLength={2}
+                    maxLength={10}
                     value={mAngkatan}
                     onChange={(e) => setMAngkatan(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-mono"
@@ -622,6 +824,8 @@ export function OrganizationView() {
                 <input
                   type="text"
                   required
+                  minLength={2}
+                  maxLength={100}
                   value={mNama}
                   onChange={(e) => setMNama(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
@@ -651,6 +855,8 @@ export function OrganizationView() {
                   <input
                     type="text"
                     required
+                    minLength={2}
+                    maxLength={80}
                     value={mJabatan}
                     onChange={(e) => setMJabatan(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
@@ -679,6 +885,7 @@ export function OrganizationView() {
                   </label>
                   <input
                     type="text"
+                    maxLength={40}
                     value={mKontak}
                     onChange={(e) => setMKontak(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-mono"
@@ -735,6 +942,8 @@ export function OrganizationView() {
                 <input
                   type="text"
                   required
+                  minLength={3}
+                  maxLength={60}
                   value={pNama}
                   onChange={(e) => setPNama(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
@@ -748,6 +957,8 @@ export function OrganizationView() {
                   <input
                     type="number"
                     required
+                    min={2020}
+                    max={2100}
                     value={pMulai}
                     onChange={(e) => setPMulai(Number(e.target.value))}
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-mono"
@@ -760,6 +971,8 @@ export function OrganizationView() {
                   <input
                     type="number"
                     required
+                    min={2020}
+                    max={2100}
                     value={pSelesai}
                     onChange={(e) => setPSelesai(Number(e.target.value))}
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-mono"
@@ -773,6 +986,8 @@ export function OrganizationView() {
                 <input
                   type="text"
                   required
+                  minLength={2}
+                  maxLength={100}
                   value={pKetum}
                   onChange={(e) => setPKetum(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
@@ -785,6 +1000,8 @@ export function OrganizationView() {
                 <input
                   type="text"
                   required
+                  minLength={2}
+                  maxLength={100}
                   value={pBendahara}
                   onChange={(e) => setPBendahara(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
@@ -856,6 +1073,8 @@ export function OrganizationView() {
                   <input
                     type="text"
                     required
+                    minLength={2}
+                    maxLength={100}
                     value={uNama}
                     onChange={(e) => setUNama(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
@@ -868,6 +1087,7 @@ export function OrganizationView() {
                   <input
                     type="text"
                     required
+                    maxLength={30}
                     value={uNim}
                     onChange={(e) => setUNim(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-mono"
@@ -891,7 +1111,7 @@ export function OrganizationView() {
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Peran Sistem
                   </label>
-                  {editUserId === currentUser?.id ? (
+                  {isProtectedAdmin(state.users.find((u) => u.id === editUserId)) ? (
                     <div className="w-full px-3.5 py-2 rounded-xl border border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/15 text-xs font-bold text-blue-800 dark:text-blue-300">
                       Admin Utama (Terkunci)
                     </div>
@@ -925,7 +1145,7 @@ export function OrganizationView() {
                   </select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3 items-center">
+              <div className="grid grid-cols-2 gap-3 items-start">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Jabatan
@@ -938,16 +1158,26 @@ export function OrganizationView() {
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
                   />
                 </div>
-                <label className="flex items-center gap-2 pt-4 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  <input
-                    type="checkbox"
-                    checked={editUserId === currentUser?.id ? true : uAktif}
-                    disabled={editUserId === currentUser?.id}
-                    onChange={(e) => setUAktif(e.target.checked)}
-                    className="w-4 h-4 rounded text-blue-600"
-                  />
-                  Akun Aktif
-                </label>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Status Persetujuan Akun
+                  </label>
+                  {isProtectedAdmin(state.users.find((u) => u.id === editUserId)) ? (
+                    <div className="w-full px-3.5 py-2 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/15 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                      Aktif (Terkunci Admin Utama)
+                    </div>
+                  ) : (
+                    <select
+                      value={uStatus}
+                      onChange={(e) => setUStatus(e.target.value as AccountStatus)}
+                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                    >
+                      <option value="Menunggu">Menunggu</option>
+                      <option value="Aktif">Aktif</option>
+                      <option value="Ditolak">Ditolak</option>
+                    </select>
+                  )}
+                </div>
               </div>
               <div className="flex justify-end gap-3 pt-2">
                 <button

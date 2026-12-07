@@ -45,8 +45,17 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
+    // Kompatibilitas akun lama: jika field `status` belum ada, dianggap 'Aktif'
+    // kecuali `aktif == false`.
+    function isActiveStatus(data) {
+      return ('status' in data)
+        ? (data.status == 'Aktif' && (!('aktif' in data) || data.aktif == true))
+        : (!('aktif' in data) || data.aktif == true);
+    }
+
     function isActiveUser() {
-      return isVerified() && hasUserDoc() && userData().aktif == true;
+      return isBootstrappedAdmin()
+        || (isVerified() && hasUserDoc() && isActiveStatus(userData()));
     }
 
     function isAdmin() {
@@ -75,14 +84,16 @@ service cloud.firestore {
 
     // === Validation Blueprints ===
     function isValidUserProfile(data) {
-      return data.keys().hasAll(['uid', 'nama', 'role', 'divisi', 'jabatan', 'aktif', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'nama', 'role', 'divisi', 'jabatan', 'aktif', 'createdAt', 'updatedAt'])
+      return data.keys().hasAll(['uid', 'nama', 'role', 'divisi', 'jabatan', 'aktif', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'nama', 'role', 'divisi', 'jabatan', 'aktif', 'status', 'createdAt', 'updatedAt'])
         && isValidId(data.uid)
         && data.nama is string && data.nama.size() >= 2 && data.nama.size() <= 100
         && data.role in ['admin', 'ketua_umum', 'bendahara', 'ketua_panitia', 'anggota']
         && data.divisi is string && data.divisi.size() >= 1 && data.divisi.size() <= 60
         && data.jabatan is string && data.jabatan.size() >= 1 && data.jabatan.size() <= 80
         && data.aktif is bool
+        && data.status in ['Menunggu', 'Aktif', 'Ditolak']
+        && data.aktif == (data.status == 'Aktif')
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -250,7 +261,13 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (
-          (isOwner(userId) && incoming().aktif == true && (incoming().role == 'anggota' || (isBootstrappedAdmin() && incoming().role == 'admin')))
+          (
+            isOwner(userId)
+            && (
+              (incoming().role == 'anggota' && incoming().status == 'Menunggu' && incoming().aktif == false)
+              || (isBootstrappedAdmin() && incoming().role == 'admin' && incoming().status == 'Aktif' && incoming().aktif == true)
+            )
+          )
           || (isBootstrappedAdmin() && userId != request.auth.uid && incoming().role in ['ketua_umum', 'bendahara', 'ketua_panitia', 'anggota'])
         );
       allow update: if isValidId(userId) && isVerified() && isValidUserProfile(incoming())
@@ -260,16 +277,18 @@ service cloud.firestore {
         && (
           (
             isBootstrappedAdmin()
-            && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'role', 'divisi', 'jabatan', 'aktif', 'updatedAt'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'role', 'divisi', 'jabatan', 'aktif', 'status', 'updatedAt'])
             && (
-              (userId == request.auth.uid && incoming().role == 'admin' && incoming().aktif == true)
+              (userId == request.auth.uid && incoming().role == 'admin' && incoming().status == 'Aktif' && incoming().aktif == true)
               || (userId != request.auth.uid && incoming().role in ['ketua_umum', 'bendahara', 'ketua_panitia', 'anggota'])
             )
           )
           || (
             isOwner(userId)
+            && isActiveUser()
             && incoming().role == existing().role
             && incoming().aktif == existing().aktif
+            && (!('status' in existing()) || incoming().status == existing().status)
             && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'divisi', 'jabatan', 'updatedAt'])
           )
         );
@@ -280,7 +299,7 @@ service cloud.firestore {
         allow list: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
         allow create: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin())
           && isValidUserPrivate(incoming()) && incoming().updatedAt == request.time;
-        allow update: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin())
+        allow update: if isValidId(userId) && isValidId(docId) && ((isOwner(userId) && isActiveUser()) || isAdmin())
           && isValidUserPrivate(incoming()) && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'nim', 'updatedAt']);
         allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
@@ -288,8 +307,8 @@ service cloud.firestore {
     }
 
     match /periods/{periodId} {
-      allow get: if isValidId(periodId) && isVerified();
-      allow list: if isVerified() && resource.data.orgId == 'hmps-si';
+      allow get: if isValidId(periodId) && isActiveUser();
+      allow list: if isActiveUser() && resource.data.orgId == 'hmps-si';
       allow create: if isValidId(periodId) && isAdmin() && isValidPeriod(incoming())
         && incoming().createdAt == request.time && incoming().updatedAt == request.time;
       allow update: if isValidId(periodId) && isAdmin() && isValidPeriod(incoming())
@@ -301,8 +320,8 @@ service cloud.firestore {
     }
 
     match /members/{memberId} {
-      allow get: if isValidId(memberId) && isVerified();
-      allow list: if isVerified() && resource.data.orgId == 'hmps-si';
+      allow get: if isValidId(memberId) && isActiveUser();
+      allow list: if isActiveUser() && resource.data.orgId == 'hmps-si';
       allow create: if isValidId(memberId) && isAdmin() && isValidMember(incoming())
         && existsAfter(/databases/$(database)/documents/periods/$(incoming().periodId))
         && incoming().createdAt == request.time && incoming().updatedAt == request.time;
@@ -329,9 +348,9 @@ service cloud.firestore {
     }
 
     match /activities/{activityId} {
-      allow get: if isValidId(activityId) && isVerified()
+      allow get: if isValidId(activityId) && isActiveUser()
         && (existing().isPublished == true || existing().createdByUid == request.auth.uid || isOfficer());
-      allow list: if isVerified() && resource.data.orgId == 'hmps-si'
+      allow list: if isActiveUser() && resource.data.orgId == 'hmps-si'
         && (resource.data.isPublished == true || resource.data.createdByUid == request.auth.uid || isBootstrappedAdmin());
       allow create: if isValidId(activityId) && isOfficer() && isValidActivity(incoming())
         && existsAfter(/databases/$(database)/documents/periods/$(incoming().periodId))
@@ -351,9 +370,9 @@ service cloud.firestore {
     }
 
     match /fundRequests/{requestId} {
-      allow get: if isValidId(requestId) && isVerified()
+      allow get: if isValidId(requestId) && isActiveUser()
         && (existing().pengajuUid == request.auth.uid || isOfficer());
-      allow list: if isVerified() && resource.data.orgId == 'hmps-si'
+      allow list: if isActiveUser() && resource.data.orgId == 'hmps-si'
         && (resource.data.pengajuUid == request.auth.uid || resource.data.status in ['Menunggu', 'Disetujui', 'Ditolak', 'Dicairkan'] || isBootstrappedAdmin());
       allow create: if isValidId(requestId) && isOfficer() && isValidFundRequestBase(incoming())
         && existsAfter(/databases/$(database)/documents/periods/$(incoming().periodId))
@@ -364,7 +383,7 @@ service cloud.firestore {
           (incoming().pengajuUid == request.auth.uid && incoming().status == 'Menunggu')
           || (isBootstrappedAdmin() && incoming().pengajuUid == 'seed-panitia')
         );
-      allow update: if isValidId(requestId) && isVerified() && isValidFundRequestBase(incoming())
+      allow update: if isValidId(requestId) && isActiveUser() && isValidFundRequestBase(incoming())
         && incoming().orgId == existing().orgId
         && incoming().periodId == existing().periodId
         && incoming().activityId == existing().activityId
@@ -406,8 +425,8 @@ service cloud.firestore {
     }
 
     match /cashTransactions/{txId} {
-      allow get: if isValidId(txId) && isVerified();
-      allow list: if isVerified() && resource.data.orgId == 'hmps-si';
+      allow get: if isValidId(txId) && isActiveUser();
+      allow list: if isActiveUser() && resource.data.orgId == 'hmps-si';
       allow create: if isValidId(txId) && (isBendahara() || isAdmin()) && isValidCashTransaction(incoming())
         && existsAfter(/databases/$(database)/documents/periods/$(incoming().periodId))
         && incoming().dicatatOlehUid == request.auth.uid
@@ -420,8 +439,8 @@ service cloud.firestore {
     }
 
     match /activityExpenses/{expenseId} {
-      allow get: if isValidId(expenseId) && isVerified();
-      allow list: if isVerified() && resource.data.orgId == 'hmps-si';
+      allow get: if isValidId(expenseId) && isActiveUser();
+      allow list: if isActiveUser() && resource.data.orgId == 'hmps-si';
       allow create: if isValidId(expenseId) && (isPanitia() || isBendahara() || isAdmin()) && isValidActivityExpense(incoming())
         && existsAfter(/databases/$(database)/documents/periods/$(incoming().periodId))
         && existsAfter(/databases/$(database)/documents/activities/$(incoming().activityId))
@@ -441,7 +460,7 @@ service cloud.firestore {
     }
 
     match /appMeta/{metaId} {
-      allow get: if isValidId(metaId) && isVerified();
+      allow get: if isValidId(metaId) && isActiveUser();
       allow list: if false;
       allow create: if isValidId(metaId) && isAdmin() && isValidAppMeta(incoming())
         && incoming().updatedAt == request.time;

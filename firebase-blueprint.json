@@ -30,6 +30,10 @@
         "aktif": {
           "type": "boolean"
         },
+        "status": {
+          "type": "string",
+          "enum": ["Menunggu", "Aktif", "Ditolak"]
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -39,7 +43,7 @@
           "format": "date-time"
         }
       },
-      "required": ["uid", "nama", "role", "divisi", "jabatan", "aktif", "createdAt", "updatedAt"]
+      "required": ["uid", "nama", "role", "divisi", "jabatan", "aktif", "status", "createdAt", "updatedAt"]
     },
     "UserPrivateInfo": {
       "title": "UserPrivateInfo",

@@ -33,6 +33,7 @@ export const INITIAL_SEED_DATA: AppState = {
       divisi: 'Kesekretariatan & Sistem',
       jabatan: 'Administrator Sistem',
       aktif: true,
+      status: 'Aktif',
     },
     {
       id: 'usr-ketum',
@@ -44,6 +45,7 @@ export const INITIAL_SEED_DATA: AppState = {
       divisi: 'BPH',
       jabatan: 'Ketua Umum HMPS SI',
       aktif: true,
+      status: 'Aktif',
     },
     {
       id: 'usr-bendahara',
@@ -55,6 +57,7 @@ export const INITIAL_SEED_DATA: AppState = {
       divisi: 'BPH',
       jabatan: 'Bendahara Umum',
       aktif: true,
+      status: 'Aktif',
     },
     {
       id: 'usr-panitia',
@@ -66,6 +69,7 @@ export const INITIAL_SEED_DATA: AppState = {
       divisi: 'Keilmuan & Akademik',
       jabatan: 'Ketua Divisi Keilmuan',
       aktif: true,
+      status: 'Aktif',
     },
     {
       id: 'usr-anggota',
@@ -77,6 +81,7 @@ export const INITIAL_SEED_DATA: AppState = {
       divisi: 'Kominfo',
       jabatan: 'Anggota Aktif',
       aktif: true,
+      status: 'Aktif',
     },
   ],
   members: [

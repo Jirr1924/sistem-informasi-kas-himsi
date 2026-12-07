@@ -31,6 +31,7 @@ import {
   ORG_ID,
 } from '../firebase';
 import {
+  AccountStatus,
   Activity,
   ActivityExpense,
   AppState,
@@ -92,7 +93,7 @@ interface AppContextValue {
   // CRUD Kegiatan & RAB
   saveActivity: (
     activity: Omit<Activity, 'id' | 'createdById'> & { id?: string }
-  ) => void;
+  ) => boolean;
   deleteActivity: (activityId: string) => void;
 
   // Pengajuan & Persetujuan Dana
@@ -130,13 +131,14 @@ interface AppContextValue {
   deleteActivityExpense: (expenseId: string) => void;
 
   // Organisasi: Periode, Anggota, Pengguna
-  savePeriod: (period: Omit<Period, 'id'> & { id?: string }) => void;
+  savePeriod: (period: Omit<Period, 'id'> & { id?: string }) => boolean;
   activatePeriod: (periodId: string) => void;
   deletePeriod: (periodId: string) => void;
-  saveMember: (member: Omit<Member, 'id'> & { id?: string }) => void;
+  saveMember: (member: Omit<Member, 'id'> & { id?: string }) => boolean;
   deleteMember: (memberId: string) => void;
-  saveUser: (user: Omit<UserAccount, 'id'> & { id?: string }) => void;
+  saveUser: (user: Omit<UserAccount, 'id'> & { id?: string }) => boolean;
   toggleUserRole: (userId: string, role: Role) => void;
+  updateUserStatus: (userId: string, status: AccountStatus) => void;
 
   // Seed / Reset / Clear Dummy
   resetDemoData: () => void;
@@ -173,6 +175,31 @@ function isValidRole(value: unknown): value is Role {
   return typeof value === 'string' && VALID_ROLES.includes(value as Role);
 }
 
+function resolveAccountStatus(
+  rawStatus: unknown,
+  rawAktif: unknown,
+  isAdminAccount = false
+): AccountStatus {
+  if (isAdminAccount) return 'Aktif';
+  if (rawStatus === 'Menunggu' || rawStatus === 'Aktif' || rawStatus === 'Ditolak') {
+    return rawStatus;
+  }
+  return rawAktif === false ? 'Ditolak' : 'Aktif';
+}
+
+function normalizeDemoUsers(users: UserAccount[]): UserAccount[] {
+  return users.map((u) => {
+    const isAdminAcc = u.role === 'admin' || u.email === BOOTSTRAPPED_ADMIN_EMAIL;
+    const status = resolveAccountStatus(u.status, u.aktif, isAdminAcc);
+    return {
+      ...u,
+      role: isAdminAcc ? 'admin' : u.role,
+      status,
+      aktif: status === 'Aktif',
+    };
+  });
+}
+
 function loadPersistedDemoState(): AppState {
   try {
     const raw = window.localStorage.getItem(DEMO_STATE_STORAGE_KEY);
@@ -188,7 +215,10 @@ function loadPersistedDemoState(): AppState {
       Array.isArray(parsed.cashTransactions) &&
       Array.isArray(parsed.activityExpenses)
     ) {
-      return parsed as AppState;
+      return {
+        ...(parsed as AppState),
+        users: normalizeDemoUsers(parsed.users),
+      };
     }
   } catch {
     // Gunakan dataset awal jika penyimpanan lokal belum tersedia atau rusak
@@ -208,6 +238,7 @@ function loadPersistedDemoRole(): Role | null {
 function resolveDemoUserForRole(dataset: AppState, role: Role): UserAccount {
   const fallbackUsers = createDemoDataset().users;
   return (
+    dataset.users.find((u) => u.role === role && u.status === 'Aktif') ||
     dataset.users.find((u) => u.role === role) ||
     fallbackUsers.find((u) => u.role === role) ||
     dataset.users[0] ||
@@ -300,8 +331,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (e.key === DEMO_STATE_STORAGE_KEY && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue) as AppState;
-          if (parsed && Array.isArray(parsed.periods)) {
-            setDemoState(parsed);
+          if (parsed && Array.isArray(parsed.periods) && Array.isArray(parsed.users)) {
+            setDemoState({
+              ...parsed,
+              users: normalizeDemoUsers(parsed.users),
+            });
           }
         } catch {
           // Abaikan data tidak valid
@@ -345,6 +379,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
+    if (state.periods.length === 0) {
+      if (selectedPeriodId !== '') {
+        setSelectedPeriodId('');
+      }
+      return;
+    }
     if (activePeriod && !state.periods.some((p) => p.id === selectedPeriodId)) {
       setSelectedPeriodId(activePeriod.id);
     }
@@ -554,24 +594,59 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         // Abaikan error storage
       }
 
+      if (!fbUser.emailVerified) {
+        addToast(
+          'error',
+          'Email akun Google belum terverifikasi. Gunakan akun Google terverifikasi untuk masuk.'
+        );
+        try {
+          await signOut(auth);
+        } catch {
+          // Abaikan error signOut
+        }
+        setAuthLoading(false);
+        setDataLoading(false);
+        return;
+      }
+
       try {
         setDataLoading(true);
         const userRef = doc(db, 'users', fbUser.uid);
-        const snap = await getDoc(userRef);
+        let snap;
+        try {
+          snap = await getDoc(userRef);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.GET, `users/${fbUser.uid}`);
+          return;
+        }
 
-        const isAdminEmail =
-          fbUser.emailVerified && fbUser.email === BOOTSTRAPPED_ADMIN_EMAIL;
+        const isAdminEmail = Boolean(
+          fbUser.emailVerified && fbUser.email === BOOTSTRAPPED_ADMIN_EMAIL
+        );
 
         let profile: UserAccount;
         if (!snap.exists()) {
           const role: Role = isAdminEmail ? 'admin' : 'anggota';
+          const status: AccountStatus = isAdminEmail ? 'Aktif' : 'Menunggu';
+          const aktif = status === 'Aktif';
+          const rawNama = (
+            fbUser.displayName ||
+            fbUser.email?.split('@')[0] ||
+            'Pengurus HMPS SI'
+          ).trim();
           const nama = clamp(
-            fbUser.displayName || fbUser.email?.split('@')[0] || 'Pengurus HMPS SI',
+            rawNama.length >= 2 ? rawNama : 'Pengurus HMPS SI',
             100,
             'Pengurus HMPS SI'
           );
+          const safeEmail = clamp(
+            fbUser.email && fbUser.email.trim().length >= 3
+              ? fbUser.email
+              : `${fbUser.uid}@google.local`,
+            150
+          );
           const divisi = isAdminEmail ? 'Kesekretariatan & Sistem' : 'Umum';
-          const jabatan = isAdminEmail ? 'Administrator Sistem' : 'Anggota Aktif';
+          const jabatan = isAdminEmail ? 'Administrator Sistem' : 'Calon Anggota';
 
           const batch = writeBatch(db);
           batch.set(userRef, {
@@ -580,27 +655,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             role,
             divisi,
             jabatan,
-            aktif: true,
+            aktif,
+            status,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
           batch.set(doc(db, 'users', fbUser.uid, 'private', 'info'), {
-            email: clamp(fbUser.email || '', 150),
+            email: safeEmail,
             nim: '-',
             updatedAt: serverTimestamp(),
           });
-          await batch.commit();
+          try {
+            await batch.commit();
+          } catch (err) {
+            handleFirestoreError(err, OperationType.CREATE, `users/${fbUser.uid}`);
+            return;
+          }
 
           profile = {
             id: fbUser.uid,
             nama,
-            email: fbUser.email || '',
+            email: safeEmail,
             password: '',
             nim: '-',
             role,
             divisi,
             jabatan,
-            aktif: true,
+            aktif,
+            status,
           };
         } else {
           const data = snap.data();
@@ -623,6 +705,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             : data.role === 'admin'
               ? 'anggota'
               : (data.role as Role) || 'anggota';
+          const resolvedStatus = resolveAccountStatus(
+            data.status,
+            data.aktif,
+            isAdminEmail
+          );
+          const resolvedAktif = resolvedStatus === 'Aktif';
+
+          // Pastikan Admin Utama selalu berstatus Aktif dan berperan admin di Firestore
+          if (
+            isAdminEmail &&
+            (data.role !== 'admin' ||
+              data.status !== 'Aktif' ||
+              data.aktif !== true)
+          ) {
+            try {
+              await updateDoc(userRef, {
+                role: 'admin',
+                status: 'Aktif',
+                aktif: true,
+                updatedAt: serverTimestamp(),
+              });
+            } catch {
+              // Abaikan jika gagal memperbarui otomatis, tetap aktif secara sesi
+            }
+          }
 
           profile = {
             id: fbUser.uid,
@@ -633,7 +740,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             role: resolvedRole,
             divisi: (data.divisi as string) || 'Umum',
             jabatan: (data.jabatan as string) || 'Anggota',
-            aktif: data.aktif !== false,
+            aktif: resolvedAktif,
+            status: resolvedStatus,
           };
         }
 
@@ -642,11 +750,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           await seedFirestoreIfEmpty(fbUser);
         }
       } catch (err) {
-        try {
-          handleFirestoreError(err, OperationType.GET, `users/${fbUser.uid}`);
-        } catch (thrown) {
-          setFatalError(thrown as Error);
-        }
+        setFatalError(err as Error);
       } finally {
         setAuthLoading(false);
         setDataLoading(false);
@@ -659,6 +763,48 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Attach Firestore realtime listeners ONLY when authenticated & NOT in demo mode
   useEffect(() => {
     if (isDemoMode || !firebaseUser || !currentUser) return;
+
+    const isAdminEmail = Boolean(
+      firebaseUser.emailVerified && firebaseUser.email === BOOTSTRAPPED_ADMIN_EMAIL
+    );
+    const isActiveAccount = currentUser.status === 'Aktif' || isAdminEmail;
+
+    // Jika akun masih Menunggu atau Ditolak, hentikan listener operasional agar sesuai rules
+    // dan dengarkan perubahan dokumen pengguna sendiri secara live.
+    if (!isActiveAccount) {
+      setState(EMPTY_STATE);
+      const unsubSelf = onSnapshot(
+        doc(db, 'users', firebaseUser.uid),
+        (snap) => {
+          if (!snap.exists()) return;
+          const data = snap.data();
+          const resolvedStatus = resolveAccountStatus(data.status, data.aktif, false);
+          const resolvedRole: Role =
+            data.role === 'admin' ? 'anggota' : (data.role as Role) || 'anggota';
+          setCurrentUser((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  nama: String(data.nama || prev.nama),
+                  role: resolvedRole,
+                  divisi: String(data.divisi || prev.divisi),
+                  jabatan: String(data.jabatan || prev.jabatan),
+                  status: resolvedStatus,
+                  aktif: resolvedStatus === 'Aktif',
+                }
+              : prev
+          );
+        },
+        (err) => {
+          try {
+            handleFirestoreError(err, OperationType.GET, `users/${firebaseUser.uid}`);
+          } catch (thrown) {
+            setFatalError(thrown as Error);
+          }
+        }
+      );
+      return () => unsubSelf();
+    }
 
     const unsubs: (() => void)[] = [];
 
@@ -913,12 +1059,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 }
               }
 
-              const resolvedRole: Role =
-                d.id === firebaseUser.uid && canListAllActivities
-                  ? 'admin'
-                  : data.role === 'admin'
-                    ? 'anggota'
-                    : (data.role as Role) || 'anggota';
+              const isRowAdmin =
+                email === BOOTSTRAPPED_ADMIN_EMAIL ||
+                (d.id === firebaseUser.uid && canListAllActivities);
+              const resolvedRole: Role = isRowAdmin
+                ? 'admin'
+                : data.role === 'admin'
+                  ? 'anggota'
+                  : (data.role as Role) || 'anggota';
+              const resolvedStatus = resolveAccountStatus(
+                data.status,
+                data.aktif,
+                isRowAdmin
+              );
 
               return {
                 id: d.id,
@@ -929,7 +1082,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 role: resolvedRole,
                 divisi: String(data.divisi || ''),
                 jabatan: String(data.jabatan || ''),
-                aktif: data.aktif !== false,
+                aktif: resolvedStatus === 'Aktif',
+                status: resolvedStatus,
               };
             })
           );
@@ -948,7 +1102,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       unsubs.forEach((u) => u());
     };
-  }, [isDemoMode, firebaseUser, currentUser?.id, currentUser?.role]);
+  }, [isDemoMode, firebaseUser, currentUser?.id, currentUser?.role, currentUser?.status]);
 
   const loginWithGoogle = async () => {
     try {
@@ -962,7 +1116,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       setActiveTab('dashboard');
       setGlobalSearch('');
-      addToast('success', 'Berhasil masuk ke sistem HMPS SI.');
+      addToast('success', 'Berhasil terhubung dengan akun Google.');
     } catch (err) {
       const code = (err as { code?: string })?.code;
       if (
@@ -1104,8 +1258,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // === Mutations (Mode Demo lokal atau Firestore) ===
   const saveActivity: AppContextValue['saveActivity'] = (activity) => {
-    if (!currentUser) return;
-    if (!isDemoMode && !firebaseUser) return;
+    if (!currentUser) return false;
+    if (!isDemoMode && (!firebaseUser || currentUser.status !== 'Aktif')) return false;
+
+    const targetPeriodId = activity.periodId || selectedPeriodId;
+    if (!targetPeriodId || !state.periods.some((p) => p.id === targetPeriodId)) {
+      addToast(
+        'error',
+        'Belum ada Periode Kepengurusan aktif. Buat periode terlebih dahulu di menu Anggota & Periode.'
+      );
+      return false;
+    }
+
+    if (activity.nama.trim().length < 3) {
+      addToast('error', 'Nama kegiatan minimal 3 karakter.');
+      return false;
+    }
+    if (activity.divisi.trim().length < 2) {
+      addToast('error', 'Divisi penyelenggara minimal 2 karakter.');
+      return false;
+    }
+    if (activity.penanggungJawab.trim().length < 2) {
+      addToast('error', 'Nama penanggung jawab minimal 2 karakter.');
+      return false;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(activity.tanggal)) {
+      addToast('error', 'Format tanggal kegiatan tidak valid.');
+      return false;
+    }
+
     const cleanItems = activity.rabItems.slice(0, 50).map((item) => ({
       id: item.id,
       namaItem: clamp(item.namaItem, 120, 'Item'),
@@ -1113,6 +1294,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       jumlah: Math.max(1, Number(item.jumlah) || 1),
       hargaSatuan: Math.max(0, Number(item.hargaSatuan) || 0),
     }));
+
+    if (cleanItems.length === 0) {
+      addToast('error', 'Harap isi minimal satu item kebutuhan pada RAB.');
+      return false;
+    }
 
     if (isDemoMode) {
       if (activity.id) {
@@ -1122,7 +1308,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             a.id === activity.id
               ? {
                   ...a,
-                  periodId: activity.periodId,
+                  periodId: targetPeriodId,
                   nama: clamp(activity.nama, 160),
                   divisi: clamp(activity.divisi, 60),
                   tanggal: activity.tanggal,
@@ -1139,7 +1325,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       } else {
         const newAct: Activity = {
           id: `demo-act-${Date.now()}`,
-          periodId: activity.periodId,
+          periodId: targetPeriodId,
           nama: clamp(activity.nama, 160),
           divisi: clamp(activity.divisi, 60),
           tanggal: activity.tanggal,
@@ -1156,14 +1342,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }));
         addToast('success', 'Kegiatan dan RAB baru tersimpan di sesi demo.');
       }
-      return;
+      return true;
     }
 
-    if (!firebaseUser) return;
+    if (!firebaseUser) return false;
     if (activity.id) {
       const ref = doc(db, 'activities', activity.id);
       void updateDoc(ref, {
-        periodId: activity.periodId,
+        periodId: targetPeriodId,
         nama: clamp(activity.nama, 160),
         divisi: clamp(activity.divisi, 60),
         tanggal: activity.tanggal,
@@ -1187,7 +1373,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const ref = doc(db, 'activities', newId);
       void setDoc(ref, {
         orgId: ORG_ID,
-        periodId: activity.periodId,
+        periodId: targetPeriodId,
         nama: clamp(activity.nama, 160),
         divisi: clamp(activity.divisi, 60),
         tanggal: activity.tanggal,
@@ -1209,9 +1395,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         });
     }
+    return true;
   };
 
   const deleteActivity = (activityId: string) => {
+    if (!currentUser) return;
+    if (!isDemoMode && (!firebaseUser || currentUser.status !== 'Aktif')) return;
     if (isDemoMode) {
       setDemoState((prev) => ({
         ...prev,
@@ -1233,7 +1422,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const createFundRequest: AppContextValue['createFundRequest'] = (payload) => {
     if (!currentUser) return false;
-    if (!isDemoMode && !firebaseUser) return false;
+    if (!isDemoMode && (!firebaseUser || currentUser.status !== 'Aktif')) return false;
+    if (!selectedPeriodId || !state.periods.some((p) => p.id === selectedPeriodId)) {
+      addToast('error', 'Belum ada Periode Kepengurusan aktif untuk pengajuan dana.');
+      return false;
+    }
+    if (!payload.activityId || !state.activities.some((a) => a.id === payload.activityId)) {
+      addToast('error', 'Kegiatan tujuan pengajuan dana tidak ditemukan.');
+      return false;
+    }
     if (payload.totalNominal <= 0) {
       addToast('error', 'Nominal pengajuan dana harus lebih dari Rp 0.');
       return false;
@@ -1299,7 +1496,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     catatan
   ) => {
     if (!currentUser) return false;
-    if (!isDemoMode && !firebaseUser) return false;
+    if (!isDemoMode && (!firebaseUser || currentUser.status !== 'Aktif')) return false;
     if (currentUser.role !== 'ketua_umum') {
       addToast(
         'error',
@@ -1394,7 +1591,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     keteranganTambahan
   ) => {
     if (!currentUser) return false;
-    if (!isDemoMode && !firebaseUser) return false;
+    if (!isDemoMode && (!firebaseUser || currentUser.status !== 'Aktif')) return false;
     if (currentUser.role !== 'bendahara') {
       addToast('error', 'Hanya Bendahara yang berhak mencairkan dana.');
       return false;
@@ -1511,7 +1708,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addCashTransaction: AppContextValue['addCashTransaction'] = (payload) => {
     if (!currentUser) return false;
-    if (!isDemoMode && !firebaseUser) return false;
+    if (!isDemoMode && (!firebaseUser || currentUser.status !== 'Aktif')) return false;
+    const targetPeriodId = payload.periodId || selectedPeriodId;
+    if (!targetPeriodId || !state.periods.some((p) => p.id === targetPeriodId)) {
+      addToast('error', 'Belum ada Periode Kepengurusan aktif. Buat periode terlebih dahulu.');
+      return false;
+    }
+    if (payload.sumberAtauKeperluan.trim().length < 2) {
+      addToast('error', 'Sumber atau keperluan kas minimal 2 karakter.');
+      return false;
+    }
+    if (payload.kategori.trim().length < 2) {
+      addToast('error', 'Kategori kas minimal 2 karakter.');
+      return false;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(payload.tanggal)) {
+      addToast('error', 'Format tanggal transaksi tidak valid.');
+      return false;
+    }
     if (payload.nominal <= 0) {
       addToast('error', 'Nominal transaksi harus lebih dari Rp 0.');
       return false;
@@ -1679,6 +1893,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteCashTransaction = (txId: string) => {
+    if (!currentUser) return;
+    if (!isDemoMode && (!firebaseUser || currentUser.status !== 'Aktif')) return;
     const tx = state.cashTransactions.find((t) => t.id === txId);
     if (!isSuperAdmin && currentUser?.role !== 'bendahara') {
       addToast('error', 'Hanya Bendahara atau Admin Utama yang dapat menghapus transaksi kas.');
@@ -1723,6 +1939,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteActivityExpense = (expenseId: string) => {
+    if (!currentUser) return;
+    if (!isDemoMode && (!firebaseUser || currentUser.status !== 'Aktif')) return;
     const exp = state.activityExpenses.find((e) => e.id === expenseId);
     if (!exp) return;
     const canDelete =
@@ -1767,7 +1985,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addActivityExpense: AppContextValue['addActivityExpense'] = (payload) => {
     if (!currentUser) return false;
-    if (!isDemoMode && !firebaseUser) return false;
+    if (!isDemoMode && (!firebaseUser || currentUser.status !== 'Aktif')) return false;
+    if (!selectedPeriodId || !state.periods.some((p) => p.id === selectedPeriodId)) {
+      addToast('error', 'Belum ada Periode Kepengurusan aktif.');
+      return false;
+    }
+    if (payload.keperluan.trim().length < 2) {
+      addToast('error', 'Keperluan pengeluaran minimal 2 karakter.');
+      return false;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(payload.tanggal)) {
+      addToast('error', 'Format tanggal pengeluaran tidak valid.');
+      return false;
+    }
     if (payload.nominal <= 0) {
       addToast('error', 'Nominal pengeluaran harus lebih dari Rp 0.');
       return false;
@@ -1775,6 +2005,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     const expId = `${isDemoMode ? 'demo-' : ''}exp-${Date.now()}`;
     const act = state.activities.find((a) => a.id === payload.activityId);
+    if (!act) {
+      addToast('error', 'Kegiatan tidak ditemukan.');
+      return false;
+    }
 
     if (isDemoMode) {
       let newTx: CashTransaction | null = null;
@@ -1900,6 +2134,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const savePeriod: AppContextValue['savePeriod'] = (period) => {
+    if (!isSuperAdmin) {
+      addToast('error', 'Hanya Admin Utama yang dapat mengelola periode kepengurusan.');
+      return false;
+    }
+    if (period.nama.trim().length < 3) {
+      addToast('error', 'Nama periode minimal 3 karakter.');
+      return false;
+    }
+    const mulai = Number(period.tahunMulai);
+    const selesai = Number(period.tahunSelesai);
+    if (
+      Number.isNaN(mulai) ||
+      Number.isNaN(selesai) ||
+      mulai < 2020 ||
+      mulai > 2100 ||
+      selesai < 2020 ||
+      selesai > 2100
+    ) {
+      addToast('error', 'Tahun mulai dan tahun selesai harus di antara 2020–2100.');
+      return false;
+    }
+    if (period.ketuaUmum.trim().length < 2) {
+      addToast('error', 'Nama Ketua Umum minimal 2 karakter.');
+      return false;
+    }
+    if (period.bendahara.trim().length < 2) {
+      addToast('error', 'Nama Bendahara Umum minimal 2 karakter.');
+      return false;
+    }
+
     if (isDemoMode) {
       if (period.id) {
         setDemoState((prev) => ({
@@ -1909,8 +2173,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               return {
                 id: p.id,
                 nama: clamp(period.nama, 60),
-                tahunMulai: Number(period.tahunMulai),
-                tahunSelesai: Number(period.tahunSelesai),
+                tahunMulai: mulai,
+                tahunSelesai: selesai,
                 status: period.status,
                 ketuaUmum: clamp(period.ketuaUmum, 100),
                 bendahara: clamp(period.bendahara, 100),
@@ -1929,8 +2193,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const newPeriod: Period = {
           id: newId,
           nama: clamp(period.nama, 60),
-          tahunMulai: Number(period.tahunMulai),
-          tahunSelesai: Number(period.tahunSelesai),
+          tahunMulai: mulai,
+          tahunSelesai: selesai,
           status: period.status,
           ketuaUmum: clamp(period.ketuaUmum, 100),
           bendahara: clamp(period.bendahara, 100),
@@ -1947,14 +2211,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (period.status === 'aktif') setSelectedPeriodId(newId);
         addToast('success', 'Periode kepengurusan baru ditambahkan (Mode Demo).');
       }
-      return;
+      return true;
     }
 
     if (period.id) {
       void updateDoc(doc(db, 'periods', period.id), {
         nama: clamp(period.nama, 60),
-        tahunMulai: Number(period.tahunMulai),
-        tahunSelesai: Number(period.tahunSelesai),
+        tahunMulai: mulai,
+        tahunSelesai: selesai,
         status: period.status,
         ketuaUmum: clamp(period.ketuaUmum, 100),
         bendahara: clamp(period.bendahara, 100),
@@ -1984,8 +2248,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       batch.set(doc(db, 'periods', newId), {
         orgId: ORG_ID,
         nama: clamp(period.nama, 60),
-        tahunMulai: Number(period.tahunMulai),
-        tahunSelesai: Number(period.tahunSelesai),
+        tahunMulai: mulai,
+        tahunSelesai: selesai,
         status: period.status,
         ketuaUmum: clamp(period.ketuaUmum, 100),
         bendahara: clamp(period.bendahara, 100),
@@ -1996,7 +2260,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       void batch
         .commit()
         .then(() => {
-          if (period.status === 'aktif') setSelectedPeriodId(newId);
+          if (period.status === 'aktif' || state.periods.length === 0) {
+            setSelectedPeriodId(newId);
+          }
           addToast('success', 'Periode kepengurusan baru berhasil ditambahkan.');
         })
         .catch((err) => {
@@ -2007,6 +2273,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         });
     }
+    return true;
   };
 
   const activatePeriod = (periodId: string) => {
@@ -2047,6 +2314,39 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const saveMember: AppContextValue['saveMember'] = (member) => {
+    if (!isSuperAdmin) {
+      addToast('error', 'Hanya Admin Utama yang dapat menambah atau mengubah data anggota.');
+      return false;
+    }
+    const targetPeriodId = member.periodId || selectedPeriodId;
+    if (!targetPeriodId || !state.periods.some((p) => p.id === targetPeriodId)) {
+      addToast(
+        'error',
+        'Belum ada Periode Kepengurusan aktif. Buat periode terlebih dahulu di tab Periode Kepengurusan.'
+      );
+      return false;
+    }
+    if (member.nim.trim().length < 3) {
+      addToast('error', 'NIM anggota minimal 3 karakter.');
+      return false;
+    }
+    if (member.nama.trim().length < 2) {
+      addToast('error', 'Nama lengkap anggota minimal 2 karakter.');
+      return false;
+    }
+    if (member.angkatan.trim().length < 2) {
+      addToast('error', 'Angkatan minimal 2 karakter (contoh: 2025).');
+      return false;
+    }
+    if (member.divisi.trim().length < 2) {
+      addToast('error', 'Divisi anggota minimal 2 karakter.');
+      return false;
+    }
+    if (member.jabatan.trim().length < 2) {
+      addToast('error', 'Jabatan anggota minimal 2 karakter.');
+      return false;
+    }
+
     if (isDemoMode) {
       if (member.id) {
         setDemoState((prev) => ({
@@ -2055,14 +2355,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             m.id === member.id
               ? {
                   id: m.id,
-                  periodId: member.periodId,
+                  periodId: targetPeriodId,
                   nim: clamp(member.nim, 30),
                   nama: clamp(member.nama, 100),
                   angkatan: clamp(member.angkatan, 10),
                   divisi: clamp(member.divisi, 60),
                   jabatan: clamp(member.jabatan, 80),
                   status: member.status,
-                  kontak: clamp(member.kontak || '-', 40),
+                  kontak: clamp(member.kontak || '-', 40, '-'),
                 }
               : m
           ),
@@ -2071,14 +2371,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       } else {
         const newMember: Member = {
           id: `demo-mbr-${Date.now()}`,
-          periodId: member.periodId,
+          periodId: targetPeriodId,
           nim: clamp(member.nim, 30),
           nama: clamp(member.nama, 100),
           angkatan: clamp(member.angkatan, 10),
           divisi: clamp(member.divisi, 60),
           jabatan: clamp(member.jabatan, 80),
           status: member.status,
-          kontak: clamp(member.kontak || '-', 40),
+          kontak: clamp(member.kontak || '-', 40, '-'),
         };
         setDemoState((prev) => ({
           ...prev,
@@ -2086,13 +2386,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }));
         addToast('success', 'Anggota baru ditambahkan (Mode Demo).');
       }
-      return;
+      return true;
     }
 
     const batch = writeBatch(db);
     if (member.id) {
       batch.update(doc(db, 'members', member.id), {
-        periodId: member.periodId,
+        periodId: targetPeriodId,
         nim: clamp(member.nim, 30),
         nama: clamp(member.nama, 100),
         angkatan: clamp(member.angkatan, 10),
@@ -2102,7 +2402,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updatedAt: serverTimestamp(),
       });
       batch.set(doc(db, 'members', member.id, 'private', 'contact'), {
-        kontak: clamp(member.kontak || '-', 40),
+        kontak: clamp(member.kontak || '-', 40, '-'),
         updatedAt: serverTimestamp(),
       });
       void batch
@@ -2119,7 +2419,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const newId = `mbr-${Date.now()}`;
       batch.set(doc(db, 'members', newId), {
         orgId: ORG_ID,
-        periodId: member.periodId,
+        periodId: targetPeriodId,
         nim: clamp(member.nim, 30),
         nama: clamp(member.nama, 100),
         angkatan: clamp(member.angkatan, 10),
@@ -2130,7 +2430,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updatedAt: serverTimestamp(),
       });
       batch.set(doc(db, 'members', newId, 'private', 'contact'), {
-        kontak: clamp(member.kontak || '-', 40),
+        kontak: clamp(member.kontak || '-', 40, '-'),
         updatedAt: serverTimestamp(),
       });
       void batch
@@ -2144,6 +2444,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         });
     }
+    return true;
   };
 
   const deletePeriod = (periodId: string) => {
@@ -2208,28 +2509,56 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       });
   };
 
+  const isProtectedAdminAccount = (target?: UserAccount | null, targetId?: string) => {
+    if (!target && !targetId) return false;
+    if (targetId && currentUser && targetId === currentUser.id) return true;
+    if (!target) return false;
+    return (
+      target.role === 'admin' ||
+      target.email === BOOTSTRAPPED_ADMIN_EMAIL
+    );
+  };
+
   const saveUser: AppContextValue['saveUser'] = (user) => {
     if (!isSuperAdmin || !currentUser) {
       addToast('error', 'Hanya Admin Utama yang dapat mengubah data dan peran pengguna.');
-      return;
+      return false;
     }
     if (!isDemoMode && !firebaseUser) {
       addToast('error', 'Hanya Admin Utama yang dapat mengubah data dan peran pengguna.');
-      return;
+      return false;
     }
 
     if (user.id) {
-      const isSelf = user.id === currentUser.id;
-      if (!isSelf && user.role === 'admin') {
+      if (user.nama.trim().length < 2) {
+        addToast('error', 'Nama lengkap pengguna minimal 2 karakter.');
+        return false;
+      }
+      if (user.divisi.trim().length < 1) {
+        addToast('error', 'Divisi pengguna harus diisi.');
+        return false;
+      }
+      if (user.jabatan.trim().length < 1) {
+        addToast('error', 'Jabatan pengguna harus diisi.');
+        return false;
+      }
+
+      const existingTarget = state.users.find((u) => u.id === user.id);
+      const isMainAdminTarget =
+        isProtectedAdminAccount(existingTarget, user.id) ||
+        user.email === BOOTSTRAPPED_ADMIN_EMAIL;
+
+      if (!isMainAdminTarget && user.role === 'admin') {
         addToast(
           'error',
           'Peran Admin hanya diperuntukkan bagi 1 akun pengendali utama.'
         );
-        return;
+        return false;
       }
 
-      const safeRole: Role = isSelf ? 'admin' : user.role;
-      const safeAktif = isSelf ? true : user.aktif;
+      const safeRole: Role = isMainAdminTarget ? 'admin' : user.role;
+      const safeStatus: AccountStatus = isMainAdminTarget ? 'Aktif' : user.status;
+      const safeAktif = safeStatus === 'Aktif';
 
       if (isDemoMode) {
         setDemoState((prev) => ({
@@ -2240,30 +2569,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                   ...u,
                   nama: clamp(user.nama, 100),
                   email: clamp(user.email, 150),
-                  nim: clamp(user.nim || '-', 30),
+                  nim: clamp(user.nim || '-', 30, '-'),
                   role: safeRole,
                   divisi: clamp(user.divisi, 60),
                   jabatan: clamp(user.jabatan, 80),
+                  status: safeStatus,
                   aktif: safeAktif,
                 }
               : u
           ),
         }));
-        if (isSelf) {
+        if (user.id === currentUser.id) {
           setCurrentUser((prev) =>
             prev
               ? {
                   ...prev,
                   nama: clamp(user.nama, 100),
-                  nim: clamp(user.nim || '-', 30),
+                  nim: clamp(user.nim || '-', 30, '-'),
                   divisi: clamp(user.divisi, 60),
                   jabatan: clamp(user.jabatan, 80),
+                  status: 'Aktif',
+                  aktif: true,
                 }
               : prev
           );
         }
         addToast('success', 'Data akun pengguna diperbarui (Mode Demo).');
-        return;
+        return true;
       }
 
       const batch = writeBatch(db);
@@ -2272,12 +2604,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         role: safeRole,
         divisi: clamp(user.divisi, 60),
         jabatan: clamp(user.jabatan, 80),
+        status: safeStatus,
         aktif: safeAktif,
         updatedAt: serverTimestamp(),
       });
       batch.set(doc(db, 'users', user.id, 'private', 'info'), {
         email: clamp(user.email, 150),
-        nim: clamp(user.nim || '-', 30),
+        nim: clamp(user.nim || '-', 30, '-'),
         updatedAt: serverTimestamp(),
       });
       void batch
@@ -2290,11 +2623,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             setFatalError(thrown as Error);
           }
         });
+      return true;
     } else {
       addToast(
         'info',
-        'Pengguna baru akan otomatis terdaftar saat login pertama dengan Google, lalu Admin Utama dapat mengatur perannya di tabel ini.'
+        'Pengguna baru akan otomatis terdaftar saat login pertama dengan Google, lalu Admin Utama dapat menyetujui dan mengatur perannya di halaman ini.'
       );
+      return false;
     }
   };
 
@@ -2307,7 +2642,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addToast('error', 'Hanya Admin Utama yang dapat mengubah peran pengguna.');
       return;
     }
-    if (userId === currentUser.id) {
+    const targetUser = state.users.find((u) => u.id === userId);
+    if (isProtectedAdminAccount(targetUser, userId)) {
       addToast('error', 'Peran Admin Utama tidak dapat diubah.');
       return;
     }
@@ -2328,11 +2664,85 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    const currentStatus = resolveAccountStatus(
+      targetUser?.status,
+      targetUser?.aktif,
+      false
+    );
     void updateDoc(doc(db, 'users', userId), {
       role,
+      status: currentStatus,
+      aktif: currentStatus === 'Aktif',
       updatedAt: serverTimestamp(),
     })
       .then(() => addToast('success', 'Peran pengguna berhasil diperbarui.'))
+      .catch((err) => {
+        try {
+          handleFirestoreError(err, OperationType.UPDATE, `users/${userId}`);
+        } catch (thrown) {
+          setFatalError(thrown as Error);
+        }
+      });
+  };
+
+  const updateUserStatus = (userId: string, status: AccountStatus) => {
+    if (!isSuperAdmin || !currentUser) {
+      addToast('error', 'Hanya Admin Utama yang dapat mengubah status persetujuan akun.');
+      return;
+    }
+    if (!isDemoMode && !firebaseUser) {
+      addToast('error', 'Hanya Admin Utama yang dapat mengubah status persetujuan akun.');
+      return;
+    }
+    const targetUser = state.users.find((u) => u.id === userId);
+    if (isProtectedAdminAccount(targetUser, userId)) {
+      addToast(
+        'error',
+        'Akun Admin Utama harus selalu berstatus Aktif dan tidak dapat ditolak atau dinonaktifkan.'
+      );
+      return;
+    }
+
+    const nextAktif = status === 'Aktif';
+    const prevStatus = targetUser?.status || 'Menunggu';
+    const successMessage =
+      status === 'Aktif'
+        ? prevStatus === 'Menunggu'
+          ? `Akun ${targetUser?.nama || 'pengguna'} disetujui dan sekarang Aktif.`
+          : `Akun ${targetUser?.nama || 'pengguna'} berhasil diaktifkan kembali.`
+        : status === 'Ditolak'
+          ? prevStatus === 'Aktif'
+            ? `Akun ${targetUser?.nama || 'pengguna'} dinonaktifkan.`
+            : `Pendaftaran akun ${targetUser?.nama || 'pengguna'} ditolak.`
+          : `Status akun ${targetUser?.nama || 'pengguna'} diubah menjadi Menunggu.`;
+
+    if (isDemoMode) {
+      setDemoState((prev) => ({
+        ...prev,
+        users: prev.users.map((u) =>
+          u.id === userId ? { ...u, status, aktif: nextAktif } : u
+        ),
+      }));
+      addToast(
+        status === 'Aktif' ? 'success' : 'info',
+        `${successMessage} (Mode Demo)`
+      );
+      return;
+    }
+
+    const updatePayload: Record<string, unknown> = {
+      status,
+      aktif: nextAktif,
+      updatedAt: serverTimestamp(),
+    };
+    if (status === 'Aktif' && targetUser?.jabatan === 'Calon Anggota') {
+      updatePayload.jabatan = 'Anggota Aktif';
+    }
+
+    void updateDoc(doc(db, 'users', userId), updatePayload)
+      .then(() =>
+        addToast(status === 'Aktif' ? 'success' : 'info', successMessage)
+      )
       .catch((err) => {
         try {
           handleFirestoreError(err, OperationType.UPDATE, `users/${userId}`);
@@ -2548,6 +2958,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         deleteMember,
         saveUser,
         toggleUserRole,
+        updateUserStatus,
         resetDemoData,
         clearAllData,
         clearModalOpen,

@@ -142,6 +142,16 @@ export function ActivitiesView() {
   }, [state.activityExpenses, activeActivity]);
 
   const openCreateModal = () => {
+    if (state.periods.length === 0) {
+      addToast(
+        'info',
+        'Belum ada Periode Kepengurusan aktif. Buat periode terlebih dahulu di menu Anggota & Periode.'
+      );
+      if (isSuperAdmin) {
+        setActiveTab('organisasi');
+      }
+      return;
+    }
     setEditingId(undefined);
     setNama('');
     setDivisi(currentUser?.divisi || 'Keilmuan & Akademik');
@@ -215,7 +225,7 @@ export function ActivitiesView() {
       return;
     }
 
-    saveActivity({
+    const ok = saveActivity({
       id: editingId,
       periodId: selectedPeriodId,
       nama: nama.trim(),
@@ -231,7 +241,9 @@ export function ActivitiesView() {
         hargaSatuan: Math.max(0, Number(item.hargaSatuan) || 0),
       })),
     });
-    setFormOpen(false);
+    if (ok) {
+      setFormOpen(false);
+    }
   };
 
   const openQuickRequestModal = (act: Activity) => {

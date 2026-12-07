@@ -1,7 +1,7 @@
 # Security Specification & Payload-First TDD — Sistem Kas HMPS SI
 
 ## 1. Data Invariants
-1. **Identity & Role Integrity**: Pengguna baru yang mendaftar/masuk sendiri melalui Google Auth hanya boleh membuat profilnya dengan `role == 'anggota'` (kecuali email admin bootstrap yang diverifikasi server `email_verified == true`). Perubahan `role` dan `aktif` hanya boleh dilakukan oleh `Admin`.
+1. **Identity, Role & Approval Integrity**: Pengguna baru yang mendaftar/masuk sendiri melalui Google Auth hanya boleh membuat profilnya dengan `role == 'anggota'`, `status == 'Menunggu'`, dan `aktif == false` (kecuali email admin bootstrap `radenogahpak@gmail.com` yang diverifikasi server `email_verified == true` dan otomatis berstatus `'Aktif'`). Perubahan `role`, `status`, dan `aktif` hanya boleh dilakukan oleh `Admin`. Hanya akun berstatus `'Aktif'` (atau akun lama tanpa field `status` yang tidak dinonaktifkan) yang dapat membaca/menulis data operasional; akun `'Menunggu'` dan `'Ditolak'` hanya dapat membaca dokumen profilnya sendiri.
 2. **PII Isolation**: Email dan NIM pada `users/{uid}/private/info` hanya dapat dibaca/ditulis oleh pemilik UID (`isOwner`) atau `Admin`. Nomor kontak anggota pada `members/{id}/private/contact` hanya dapat dibaca/ditulis oleh `Admin`.
 3. **Self-Approval Prevention (Aturan Audit Utama)**: Pada `fundRequests/{requestId}`, pengguna yang mengajukan dana (`existing().pengajuUid`) **DILARANG KERAS** menyetujui, menolak, maupun mencairkan pengajuannya sendiri (`request.auth.uid != existing().pengajuUid`).
 4. **Role-Segmented Transitions**:

@@ -76,6 +76,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const firstName = currentUser?.nama.split(' ')[0] || 'Pengurus';
 
+  const pendingAccountCount = useMemo(
+    () =>
+      isSuperAdmin
+        ? state.users.filter((u) => u.status === 'Menunggu' && u.role !== 'admin').length
+        : 0,
+    [isSuperAdmin, state.users]
+  );
+
   const navItems = useMemo(() => {
     const role = currentUser?.role;
     const all: { id: PageTab; label: string; icon: React.ReactNode; visible: boolean; badge?: number }[] = [
@@ -114,6 +122,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         label: 'Anggota & Periode',
         icon: <Users className="w-4 h-4" />,
         visible: true,
+        badge: isSuperAdmin && pendingAccountCount > 0 ? pendingAccountCount : undefined,
       },
       {
         id: 'laporan',
@@ -123,12 +132,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
       },
     ];
     return all.filter((item) => item.visible);
-  }, [currentUser, periodFundRequests]);
+  }, [currentUser, periodFundRequests, isSuperAdmin, pendingAccountCount]);
 
   const notifications = useMemo(() => {
     const list: { id: string; title: string; detail: string; targetTab: PageTab }[] = [];
     const waiting = periodFundRequests.filter((r) => r.status === 'Menunggu');
     const approved = periodFundRequests.filter((r) => r.status === 'Disetujui');
+
+    if (isSuperAdmin) {
+      state.users
+        .filter((u) => u.status === 'Menunggu' && u.role !== 'admin')
+        .forEach((u) => {
+          list.push({
+            id: `pending-user-${u.id}`,
+            title: `Persetujuan Akun: ${u.nama}`,
+            detail: `${u.email} · Menunggu persetujuan Admin`,
+            targetTab: 'organisasi',
+          });
+        });
+    }
 
     if (currentUser?.role === 'ketua_umum') {
       waiting.forEach((r) => {
@@ -159,7 +181,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       });
     }
     return list;
-  }, [periodFundRequests, currentUser]);
+  }, [periodFundRequests, currentUser, isSuperAdmin, state.users]);
 
   const handleSelectNav = (tab: PageTab) => {
     setActiveTab(tab);

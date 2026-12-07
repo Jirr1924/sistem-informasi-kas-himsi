@@ -1,4 +1,5 @@
 import React from 'react';
+import { AccountGatePage } from './components/AccountGatePage';
 import { ActivitiesView } from './components/ActivitiesView';
 import { CashLedgerView } from './components/CashLedgerView';
 import { DashboardView } from './components/DashboardView';
@@ -13,7 +14,7 @@ import { AppProvider, useApp } from './context/AppContext';
 import { ThemeProvider } from './context/ThemeContext';
 
 function MainRouter() {
-  const { currentUser, activeTab, authLoading, dataLoading } = useApp();
+  const { currentUser, isDemoMode, isSuperAdmin, activeTab, authLoading, dataLoading } = useApp();
 
   if (authLoading || dataLoading) {
     return (
@@ -30,6 +31,10 @@ function MainRouter() {
 
   if (!currentUser) {
     return <LoginPage />;
+  }
+
+  if (!isDemoMode && currentUser.status !== 'Aktif' && !isSuperAdmin) {
+    return <AccountGatePage />;
   }
 
   const renderView = () => {

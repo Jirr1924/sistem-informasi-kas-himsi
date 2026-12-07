@@ -23,6 +23,8 @@ export interface Period {
   bendahara: string;
 }
 
+export type AccountStatus = 'Menunggu' | 'Aktif' | 'Ditolak';
+
 export interface UserAccount {
   id: string;
   nama: string;
@@ -33,6 +35,7 @@ export interface UserAccount {
   divisi: string;
   jabatan: string;
   aktif: boolean;
+  status: AccountStatus;
 }
 
 export interface Member {
