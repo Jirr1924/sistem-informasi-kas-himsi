@@ -46,6 +46,13 @@ function buildInitialDemoData(): AppState {
         bendahara: 'Siti Aisyah Rahmawati',
       },
     ],
+    divisions: [
+      { id: 'demo-div-1', nama: 'BPH', deskripsi: 'Badan Pengurus Harian' },
+      { id: 'demo-div-2', nama: 'Keilmuan & Akademik', deskripsi: 'Kajian ilmiah & akademik mahasiswa SI' },
+      { id: 'demo-div-3', nama: 'Kominfo', deskripsi: 'Komunikasi, informasi & media publikasi' },
+      { id: 'demo-div-4', nama: 'Minat & Bakat', deskripsi: 'Pengembangan olahraga & seni mahasiswa' },
+      { id: 'demo-div-5', nama: 'Kewirausahaan', deskripsi: 'Pengembangan ekonomi & usaha dana' },
+    ],
     users: [
       {
         id: 'demo-usr-admin',

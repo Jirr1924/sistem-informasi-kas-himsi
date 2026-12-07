@@ -109,6 +109,35 @@
       },
       "required": ["orgId", "nama", "tahunMulai", "tahunSelesai", "status", "ketuaUmum", "bendahara", "createdAt", "updatedAt"]
     },
+    "Division": {
+      "title": "Division",
+      "description": "Daftar divisi resmi HMPS SI yang dibuat dan dikelola oleh Admin.",
+      "type": "object",
+      "properties": {
+        "orgId": {
+          "type": "string",
+          "pattern": "^hmps-si$"
+        },
+        "nama": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "deskripsi": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["orgId", "nama", "createdAt", "updatedAt"]
+    },
     "Member": {
       "title": "Member",
       "description": "Data anggota dan pengurus HMPS SI per periode (tanpa PII kontak).",
@@ -503,6 +532,10 @@
     "/periods/{periodId}": {
       "schema": { "$ref": "#/entities/Period" },
       "description": "Daftar periode kepengurusan HMPS SI."
+    },
+    "/divisions/{divisionId}": {
+      "schema": { "$ref": "#/entities/Division" },
+      "description": "Daftar divisi organisasi HMPS SI yang dikelola oleh Admin."
     },
     "/members/{memberId}": {
       "schema": { "$ref": "#/entities/Member" },

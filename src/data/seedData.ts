@@ -22,6 +22,13 @@ export const INITIAL_SEED_DATA: AppState = {
       bendahara: 'Nadia Putri Lestari',
     },
   ],
+  divisions: [
+    { id: 'div-seed-1', nama: 'BPH', deskripsi: 'Badan Pengurus Harian' },
+    { id: 'div-seed-2', nama: 'Keilmuan & Akademik', deskripsi: 'Kajian ilmiah & akademik mahasiswa SI' },
+    { id: 'div-seed-3', nama: 'Kominfo', deskripsi: 'Komunikasi, informasi & media publikasi' },
+    { id: 'div-seed-4', nama: 'Minat & Bakat', deskripsi: 'Pengembangan olahraga & seni mahasiswa' },
+    { id: 'div-seed-5', nama: 'Kewirausahaan', deskripsi: 'Pengembangan ekonomi & usaha dana' },
+  ],
   users: [
     {
       id: 'usr-admin',

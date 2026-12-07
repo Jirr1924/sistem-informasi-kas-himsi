@@ -23,6 +23,12 @@ export interface Period {
   bendahara: string;
 }
 
+export interface Division {
+  id: string;
+  nama: string;
+  deskripsi?: string;
+}
+
 export type AccountStatus = 'Menunggu' | 'Aktif' | 'Ditolak';
 
 export interface UserAccount {
@@ -148,6 +154,7 @@ export interface ActivityExpense {
 
 export interface AppState {
   periods: Period[];
+  divisions: Division[];
   users: UserAccount[];
   members: Member[];
   activities: Activity[];

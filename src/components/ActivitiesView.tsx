@@ -22,15 +22,6 @@ import {
 } from '../utils/format';
 import { ActivityStatusLabel, ConfirmDialog, ReceiptPreviewModal } from './SharedUI';
 
-const DIVISI_LIST = [
-  'BPH',
-  'Keilmuan & Akademik',
-  'Kominfo',
-  'Minat & Bakat',
-  'Kewirausahaan',
-  'Humas & Pengabdian',
-];
-
 export function ActivitiesView() {
   const {
     state,
@@ -83,7 +74,7 @@ export function ActivitiesView() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [nama, setNama] = useState('');
-  const [divisi, setDivisi] = useState('Keilmuan & Akademik');
+  const [divisi, setDivisi] = useState('');
   const [tanggal, setTanggal] = useState(getTodayISO());
   const [penanggungJawab, setPenanggungJawab] = useState('');
   const [status, setStatus] = useState<ActivityStatus>('Direncanakan');
@@ -152,9 +143,24 @@ export function ActivitiesView() {
       }
       return;
     }
+    if (state.divisions.length === 0) {
+      addToast(
+        'info',
+        'Belum ada divisi HMPS SI yang tersedia. Tambahkan divisi terlebih dahulu di menu Anggota & Periode.'
+      );
+      if (isSuperAdmin) {
+        setActiveTab('organisasi');
+      }
+      return;
+    }
+    const defaultDivisi =
+      currentUser?.divisi &&
+      state.divisions.some((d) => d.nama === currentUser.divisi)
+        ? currentUser.divisi
+        : state.divisions[0]?.nama || '';
     setEditingId(undefined);
     setNama('');
-    setDivisi(currentUser?.divisi || 'Keilmuan & Akademik');
+    setDivisi(defaultDivisi);
     setTanggal(getTodayISO());
     setPenanggungJawab(currentUser?.nama || '');
     setStatus('Direncanakan');
@@ -219,6 +225,10 @@ export function ActivitiesView() {
 
   const handleSubmitActivity = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!divisi.trim()) {
+      addToast('error', 'Harap pilih divisi penyelenggara kegiatan.');
+      return;
+    }
     const cleanItems = rabItems.filter((item) => item.namaItem.trim() !== '');
     if (cleanItems.length === 0) {
       addToast('error', 'Harap isi minimal satu item kebutuhan pada RAB.');
@@ -786,15 +796,26 @@ export function ActivitiesView() {
                     Divisi / Panitia Penyelenggara
                   </label>
                   <select
+                    required
                     value={divisi}
                     onChange={(e) => setDivisi(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   >
-                    {DIVISI_LIST.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
+                    <option value="" disabled>
+                      {state.divisions.length === 0
+                        ? 'Belum ada divisi tersedia'
+                        : '-- Pilih Divisi --'}
+                    </option>
+                    {state.divisions.map((d) => (
+                      <option key={d.id} value={d.nama}>
+                        {d.nama}
                       </option>
                     ))}
+                    {editingId &&
+                      divisi &&
+                      !state.divisions.some((d) => d.nama === divisi) && (
+                        <option value={divisi}>{divisi} (divisi lama)</option>
+                      )}
                   </select>
                 </div>
 

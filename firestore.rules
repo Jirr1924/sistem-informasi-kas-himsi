@@ -120,6 +120,16 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidDivision(data) {
+      return data.keys().hasAll(['orgId', 'nama', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['orgId', 'nama', 'deskripsi', 'createdAt', 'updatedAt'])
+        && data.orgId == 'hmps-si'
+        && data.nama is string && data.nama.size() >= 2 && data.nama.size() <= 60
+        && (!('deskripsi' in data) || (data.deskripsi is string && data.deskripsi.size() <= 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function isValidMember(data) {
       return data.keys().hasAll(['orgId', 'periodId', 'nim', 'nama', 'angkatan', 'divisi', 'jabatan', 'status', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['orgId', 'periodId', 'nim', 'nama', 'angkatan', 'divisi', 'jabatan', 'status', 'createdAt', 'updatedAt'])
@@ -317,6 +327,19 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'tahunMulai', 'tahunSelesai', 'status', 'ketuaUmum', 'bendahara', 'updatedAt']);
       allow delete: if isValidId(periodId) && isAdmin();
+    }
+
+    match /divisions/{divisionId} {
+      allow get: if isValidId(divisionId) && isActiveUser();
+      allow list: if isActiveUser() && resource.data.orgId == 'hmps-si';
+      allow create: if isValidId(divisionId) && isAdmin() && isValidDivision(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(divisionId) && isAdmin() && isValidDivision(incoming())
+        && incoming().orgId == existing().orgId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'deskripsi', 'updatedAt']);
+      allow delete: if isValidId(divisionId) && isAdmin();
     }
 
     match /members/{memberId} {

@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Edit3,
+  Layers,
   Plus,
   RotateCcw,
   Shield,
@@ -16,19 +17,16 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BOOTSTRAPPED_ADMIN_EMAIL } from '../firebase';
-import { AccountStatus, Member, Period, Role, UserAccount } from '../types/hmps';
+import {
+  AccountStatus,
+  Division,
+  Member,
+  Period,
+  Role,
+  UserAccount,
+} from '../types/hmps';
 import { getRoleLabel } from '../utils/format';
 import { ConfirmDialog } from './SharedUI';
-
-const DIVISI_OPTIONS = [
-  'BPH',
-  'Keilmuan & Akademik',
-  'Kominfo',
-  'Minat & Bakat',
-  'Kewirausahaan',
-  'Humas & Pengabdian',
-  'Kesekretariatan & Sistem',
-];
 
 export function OrganizationView() {
   const {
@@ -37,6 +35,8 @@ export function OrganizationView() {
     isSuperAdmin,
     selectedPeriodId,
     periodMembers,
+    saveDivision,
+    deleteDivision,
     saveMember,
     deleteMember,
     savePeriod,
@@ -51,11 +51,11 @@ export function OrganizationView() {
   } = useApp();
 
   const isAdmin = isSuperAdmin;
-  const [subTab, setSubTab] = useState<'anggota' | 'periode' | 'pengguna'>(
+  const [subTab, setSubTab] = useState<'anggota' | 'divisi' | 'periode' | 'pengguna'>(
     'anggota'
   );
   const [confirmTarget, setConfirmTarget] = useState<{
-    type: 'member' | 'period';
+    type: 'member' | 'period' | 'division';
     id: string;
     label: string;
   } | null>(null);
@@ -66,10 +66,19 @@ export function OrganizationView() {
   const [mNim, setMNim] = useState('');
   const [mNama, setMNama] = useState('');
   const [mAngkatan, setMAngkatan] = useState('2025');
-  const [mDivisi, setMDivisi] = useState('Keilmuan & Akademik');
+  const [mDivisi, setMDivisi] = useState('');
   const [mJabatan, setMJabatan] = useState('Anggota');
   const [mStatus, setMStatus] = useState<'Aktif' | 'Nonaktif'>('Aktif');
   const [mKontak, setMKontak] = useState('');
+
+  // Modal Divisi (Admin)
+  const [divisionModalOpen, setDivisionModalOpen] = useState(false);
+  const [editDivisionId, setEditDivisionId] = useState<string | undefined>(undefined);
+  const [dNama, setDNama] = useState('');
+  const [dDeskripsi, setDDeskripsi] = useState('');
+  const [divisionSelectTarget, setDivisionSelectTarget] = useState<
+    'member' | 'user' | null
+  >(null);
 
   // Modal Periode
   const [periodModalOpen, setPeriodModalOpen] = useState(false);
@@ -88,7 +97,7 @@ export function OrganizationView() {
   const [uEmail, setUEmail] = useState('');
   const [uNim, setUNim] = useState('');
   const [uRole, setURole] = useState<Role>('anggota');
-  const [uDivisi, setUDivisi] = useState('Kominfo');
+  const [uDivisi, setUDivisi] = useState('');
   const [uJabatan, setUJabatan] = useState('');
   const [uStatus, setUStatus] = useState<AccountStatus>('Aktif');
 
@@ -134,6 +143,53 @@ export function OrganizationView() {
     });
   }, [state.users, globalSearch]);
 
+  const filteredDivisions = useMemo(() => {
+    const q = globalSearch.trim().toLowerCase();
+    return state.divisions.filter((d) => {
+      if (!q) return true;
+      return (
+        d.nama.toLowerCase().includes(q) ||
+        (d.deskripsi || '').toLowerCase().includes(q)
+      );
+    });
+  }, [state.divisions, globalSearch]);
+
+  const openDivisionModal = (
+    d?: Division,
+    selectTarget: 'member' | 'user' | null = null
+  ) => {
+    setDivisionSelectTarget(selectTarget);
+    if (d) {
+      setEditDivisionId(d.id);
+      setDNama(d.nama);
+      setDDeskripsi(d.deskripsi || '');
+    } else {
+      setEditDivisionId(undefined);
+      setDNama('');
+      setDDeskripsi('');
+    }
+    setDivisionModalOpen(true);
+  };
+
+  const handleSubmitDivision = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedName = dNama.trim();
+    const ok = saveDivision({
+      id: editDivisionId,
+      nama: trimmedName,
+      deskripsi: dDeskripsi.trim(),
+    });
+    if (ok) {
+      if (divisionSelectTarget === 'member') {
+        setMDivisi(trimmedName);
+      } else if (divisionSelectTarget === 'user') {
+        setUDivisi(trimmedName);
+      }
+      setDivisionModalOpen(false);
+      setDivisionSelectTarget(null);
+    }
+  };
+
   const openMemberModal = (m?: Member) => {
     if (!m && state.periods.length === 0) {
       addToast(
@@ -148,7 +204,7 @@ export function OrganizationView() {
       setMNim(m.nim);
       setMNama(m.nama);
       setMAngkatan(m.angkatan);
-      setMDivisi(m.divisi);
+      setMDivisi(m.divisi || state.divisions[0]?.nama || '');
       setMJabatan(m.jabatan);
       setMStatus(m.status);
       setMKontak(m.kontak);
@@ -157,7 +213,7 @@ export function OrganizationView() {
       setMNim('');
       setMNama('');
       setMAngkatan('2025');
-      setMDivisi('Keilmuan & Akademik');
+      setMDivisi(state.divisions[0]?.nama || '');
       setMJabatan('Anggota Divisi');
       setMStatus('Aktif');
       setMKontak('');
@@ -167,6 +223,10 @@ export function OrganizationView() {
 
   const handleSubmitMember = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!mDivisi.trim()) {
+      addToast('error', 'Pilih atau buat divisi terlebih dahulu.');
+      return;
+    }
     const ok = saveMember({
       id: editMemberId,
       periodId: selectedPeriodId,
@@ -227,7 +287,7 @@ export function OrganizationView() {
       setUEmail(u.email);
       setUNim(u.nim);
       setURole(u.role);
-      setUDivisi(u.divisi);
+      setUDivisi(u.divisi || state.divisions[0]?.nama || '');
       setUJabatan(u.jabatan);
       setUStatus(isProtectedAdmin(u) ? 'Aktif' : u.status);
     } else {
@@ -236,7 +296,7 @@ export function OrganizationView() {
       setUEmail('');
       setUNim('');
       setURole('ketua_panitia');
-      setUDivisi('Kominfo');
+      setUDivisi(state.divisions[0]?.nama || '');
       setUJabatan('Ketua Divisi');
       setUStatus('Aktif');
     }
@@ -245,6 +305,10 @@ export function OrganizationView() {
 
   const handleSubmitUser = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!uDivisi.trim()) {
+      addToast('error', 'Pilih atau buat divisi terlebih dahulu.');
+      return;
+    }
     const editingTarget = state.users.find((u) => u.id === editUserId);
     const protectedTarget = isProtectedAdmin(editingTarget);
     const finalStatus: AccountStatus = protectedTarget ? 'Aktif' : uStatus;
@@ -281,6 +345,18 @@ export function OrganizationView() {
           >
             <Users className="w-4 h-4" />
             Anggota & Pengurus ({periodMembers.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('divisi')}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
+              subTab === 'divisi'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Layers className="w-4 h-4" />
+            Divisi ({state.divisions.length})
           </button>
           <button
             type="button"
@@ -339,6 +415,16 @@ export function OrganizationView() {
               >
                 <Plus className="w-4 h-4" />
                 Tambah Anggota
+              </button>
+            )}
+            {subTab === 'divisi' && (
+              <button
+                type="button"
+                onClick={() => openDivisionModal()}
+                className="px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4" />
+                Tambah Divisi
               </button>
             )}
             {subTab === 'periode' && (
@@ -465,6 +551,89 @@ export function OrganizationView() {
             </table>
           </div>
           </div>
+        </div>
+      )}
+
+      {/* Konten Tab Divisi */}
+      {subTab === 'divisi' && (
+        <div className="space-y-4">
+          {filteredDivisions.length === 0 ? (
+            <div className="surface-card rounded-3xl p-8 text-center space-y-3">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {state.divisions.length === 0
+                  ? 'Belum ada divisi HMPS SI yang ditambahkan.'
+                  : 'Tidak ada divisi yang cocok dengan pencarian.'}
+              </p>
+              {isAdmin && state.divisions.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => openDivisionModal()}
+                  className="px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <Plus className="w-4 h-4" />
+                  Tambah Divisi Pertama
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredDivisions.map((d) => {
+                const memberCount = periodMembers.filter(
+                  (m) => m.divisi.trim().toLowerCase() === d.nama.trim().toLowerCase()
+                ).length;
+
+                return (
+                  <div
+                    key={d.id}
+                    className="surface-card rounded-3xl p-5 flex flex-col justify-between gap-4"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                            {d.nama}
+                          </h3>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
+                            {d.deskripsi || 'Belum ada keterangan divisi.'}
+                          </p>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 text-[11px] font-bold whitespace-nowrap shrink-0">
+                          {memberCount} Anggota
+                        </span>
+                      </div>
+                    </div>
+
+                    {isAdmin && (
+                      <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setConfirmTarget({
+                              type: 'division',
+                              id: d.id,
+                              label: d.nama,
+                            })
+                          }
+                          className="px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-500/30 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Hapus
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openDivisionModal(d)}
+                          className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          Edit
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -833,19 +1002,41 @@ export function OrganizationView() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Divisi
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Divisi
+                    </label>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => openDivisionModal(undefined, 'member')}
+                        className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                      >
+                        + Tambah Divisi
+                      </button>
+                    )}
+                  </div>
                   <select
+                    required
                     value={mDivisi}
                     onChange={(e) => setMDivisi(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                   >
-                    {DIVISI_OPTIONS.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
+                    <option value="" disabled>
+                      {state.divisions.length === 0
+                        ? 'Belum ada divisi — buat divisi dulu'
+                        : '-- Pilih Divisi --'}
+                    </option>
+                    {state.divisions.map((d) => (
+                      <option key={d.id} value={d.nama}>
+                        {d.nama}
                       </option>
                     ))}
+                    {editMemberId &&
+                      mDivisi &&
+                      !state.divisions.some((d) => d.nama === mDivisi) && (
+                        <option value={mDivisi}>{mDivisi} (divisi lama)</option>
+                      )}
                   </select>
                 </div>
                 <div>
@@ -1129,19 +1320,41 @@ export function OrganizationView() {
                   )}
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Divisi
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Divisi
+                    </label>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => openDivisionModal(undefined, 'user')}
+                        className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                      >
+                        + Tambah Divisi
+                      </button>
+                    )}
+                  </div>
                   <select
+                    required
                     value={uDivisi}
                     onChange={(e) => setUDivisi(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                   >
-                    {DIVISI_OPTIONS.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
+                    <option value="" disabled>
+                      {state.divisions.length === 0
+                        ? 'Belum ada divisi — buat divisi dulu'
+                        : '-- Pilih Divisi --'}
+                    </option>
+                    {state.divisions.map((d) => (
+                      <option key={d.id} value={d.nama}>
+                        {d.nama}
                       </option>
                     ))}
+                    {editUserId &&
+                      uDivisi &&
+                      !state.divisions.some((d) => d.nama === uDivisi) && (
+                        <option value={uDivisi}>{uDivisi} (divisi lama)</option>
+                      )}
                   </select>
                 </div>
               </div>
@@ -1199,12 +1412,94 @@ export function OrganizationView() {
         </div>
       )}
 
+      {/* Modal Tambah/Edit Divisi */}
+      {divisionModalOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-xs p-4"
+          onClick={() => {
+            setDivisionModalOpen(false);
+            setDivisionSelectTarget(null);
+          }}
+        >
+          <div
+            className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-blue-100 dark:border-slate-700"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
+                {editDivisionId ? 'Edit Divisi' : 'Tambah Divisi Baru'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  setDivisionModalOpen(false);
+                  setDivisionSelectTarget(null);
+                }}
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleSubmitDivision} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Nama Divisi
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={60}
+                  placeholder="Contoh: BPH, PSDM, Medinfo, Riset & Teknologi"
+                  value={dNama}
+                  onChange={(e) => setDNama(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Deskripsi Singkat (Opsional)
+                </label>
+                <textarea
+                  rows={2}
+                  maxLength={300}
+                  placeholder="Tugas pokok dan ruang lingkup divisi..."
+                  value={dDeskripsi}
+                  onChange={(e) => setDDeskripsi(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm"
+                />
+              </div>
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDivisionModalOpen(false);
+                    setDivisionSelectTarget(null);
+                  }}
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer"
+                >
+                  Simpan Divisi
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       <ConfirmDialog
         open={Boolean(confirmTarget)}
         title={
           confirmTarget?.type === 'period'
             ? 'Hapus Periode Kepengurusan?'
-            : 'Hapus Data Anggota?'
+            : confirmTarget?.type === 'division'
+              ? 'Hapus Divisi?'
+              : 'Hapus Data Anggota?'
         }
         description={`Apakah Anda yakin ingin menghapus "${confirmTarget?.label || ''}"? Tindakan ini bersifat permanen.`}
         onCancel={() => setConfirmTarget(null)}
@@ -1212,6 +1507,8 @@ export function OrganizationView() {
           if (!confirmTarget) return;
           if (confirmTarget.type === 'period') {
             deletePeriod(confirmTarget.id);
+          } else if (confirmTarget.type === 'division') {
+            deleteDivision(confirmTarget.id);
           } else {
             deleteMember(confirmTarget.id);
           }

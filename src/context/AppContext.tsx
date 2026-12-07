@@ -36,6 +36,7 @@ import {
   ActivityExpense,
   AppState,
   CashTransaction,
+  Division,
   FundRequest,
   Member,
   PageTab,
@@ -130,10 +131,12 @@ interface AppContextValue {
   ) => boolean;
   deleteActivityExpense: (expenseId: string) => void;
 
-  // Organisasi: Periode, Anggota, Pengguna
+  // Organisasi: Periode, Divisi, Anggota, Pengguna
   savePeriod: (period: Omit<Period, 'id'> & { id?: string }) => boolean;
   activatePeriod: (periodId: string) => void;
   deletePeriod: (periodId: string) => void;
+  saveDivision: (division: Omit<Division, 'id'> & { id?: string }) => boolean;
+  deleteDivision: (divisionId: string) => void;
   saveMember: (member: Omit<Member, 'id'> & { id?: string }) => boolean;
   deleteMember: (memberId: string) => void;
   saveUser: (user: Omit<UserAccount, 'id'> & { id?: string }) => boolean;
@@ -151,6 +154,7 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 const EMPTY_STATE: AppState = {
   periods: [],
+  divisions: [],
   users: [],
   members: [],
   activities: [],
@@ -217,6 +221,9 @@ function loadPersistedDemoState(): AppState {
     ) {
       return {
         ...(parsed as AppState),
+        divisions: Array.isArray(parsed.divisions)
+          ? parsed.divisions
+          : createDemoDataset().divisions,
         users: normalizeDemoUsers(parsed.users),
       };
     }
@@ -334,6 +341,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           if (parsed && Array.isArray(parsed.periods) && Array.isArray(parsed.users)) {
             setDemoState({
               ...parsed,
+              divisions: Array.isArray(parsed.divisions) ? parsed.divisions : [],
               users: normalizeDemoUsers(parsed.users),
             });
           }
@@ -432,6 +440,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           createdAt: now,
           updatedAt: now,
         });
+      }
+
+      for (const d of INITIAL_SEED_DATA.divisions) {
+        const divPayload: Record<string, unknown> = {
+          orgId: ORG_ID,
+          nama: clamp(d.nama, 60),
+          createdAt: now,
+          updatedAt: now,
+        };
+        if (d.deskripsi) {
+          divPayload.deskripsi = clamp(d.deskripsi, 300);
+        }
+        batch.set(doc(db, 'divisions', d.id), divPayload);
       }
 
       for (const m of INITIAL_SEED_DATA.members) {
@@ -645,7 +666,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               : `${fbUser.uid}@google.local`,
             150
           );
-          const divisi = isAdminEmail ? 'Kesekretariatan & Sistem' : 'Umum';
+          const divisi = isAdminEmail ? 'Pengurus Inti' : 'Umum';
           const jabatan = isAdminEmail ? 'Administrator Sistem' : 'Calon Anggota';
 
           const batch = writeBatch(db);
@@ -836,6 +857,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setState((prev) => ({ ...prev, periods: list }));
         },
         onSnapErr('periods')
+      )
+    );
+
+    // 1b. Divisions
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'divisions'), where('orgId', '==', ORG_ID)),
+        (snap) => {
+          const list: Division[] = snap.docs
+            .map((d) => {
+              const data = d.data();
+              return {
+                id: d.id,
+                nama: String(data.nama || ''),
+                deskripsi: data.deskripsi ? String(data.deskripsi) : '',
+              };
+            })
+            .sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+          setState((prev) => ({ ...prev, divisions: list }));
+        },
+        onSnapErr('divisions')
       )
     );
 
@@ -2447,6 +2489,120 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return true;
   };
 
+  const saveDivision: AppContextValue['saveDivision'] = (division) => {
+    if (!isSuperAdmin) {
+      addToast('error', 'Hanya Admin Utama yang dapat mengelola daftar divisi.');
+      return false;
+    }
+    const cleanNama = clamp(division.nama, 60);
+    const cleanDeskripsi = clamp(division.deskripsi, 300);
+    if (cleanNama.length < 2) {
+      addToast('error', 'Nama divisi minimal 2 karakter.');
+      return false;
+    }
+    const isDuplicate = state.divisions.some(
+      (d) =>
+        d.id !== division.id &&
+        d.nama.trim().toLowerCase() === cleanNama.toLowerCase()
+    );
+    if (isDuplicate) {
+      addToast('error', `Divisi "${cleanNama}" sudah ada di daftar.`);
+      return false;
+    }
+
+    if (isDemoMode) {
+      if (division.id) {
+        setDemoState((prev) => ({
+          ...prev,
+          divisions: prev.divisions
+            .map((d) =>
+              d.id === division.id
+                ? { ...d, nama: cleanNama, deskripsi: cleanDeskripsi }
+                : d
+            )
+            .sort((a, b) => a.nama.localeCompare(b.nama, 'id')),
+        }));
+        addToast('success', 'Data divisi diperbarui (Mode Demo).');
+      } else {
+        const newDiv: Division = {
+          id: `demo-div-${Date.now()}`,
+          nama: cleanNama,
+          deskripsi: cleanDeskripsi,
+        };
+        setDemoState((prev) => ({
+          ...prev,
+          divisions: [...prev.divisions, newDiv].sort((a, b) =>
+            a.nama.localeCompare(b.nama, 'id')
+          ),
+        }));
+        addToast('success', `Divisi "${cleanNama}" ditambahkan (Mode Demo).`);
+      }
+      return true;
+    }
+
+    if (division.id) {
+      const payload: Record<string, unknown> = {
+        nama: cleanNama,
+        deskripsi: cleanDeskripsi,
+        updatedAt: serverTimestamp(),
+      };
+      void updateDoc(doc(db, 'divisions', division.id), payload)
+        .then(() => addToast('success', 'Data divisi berhasil diperbarui.'))
+        .catch((err) => {
+          try {
+            handleFirestoreError(err, OperationType.UPDATE, `divisions/${division.id}`);
+          } catch (thrown) {
+            setFatalError(thrown as Error);
+          }
+        });
+    } else {
+      const newId = `div-${Date.now()}`;
+      const payload: Record<string, unknown> = {
+        orgId: ORG_ID,
+        nama: cleanNama,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (cleanDeskripsi) {
+        payload.deskripsi = cleanDeskripsi;
+      }
+      void setDoc(doc(db, 'divisions', newId), payload)
+        .then(() => addToast('success', `Divisi "${cleanNama}" berhasil ditambahkan.`))
+        .catch((err) => {
+          try {
+            handleFirestoreError(err, OperationType.CREATE, `divisions/${newId}`);
+          } catch (thrown) {
+            setFatalError(thrown as Error);
+          }
+        });
+    }
+    return true;
+  };
+
+  const deleteDivision = (divisionId: string) => {
+    if (!isSuperAdmin) {
+      addToast('error', 'Hanya Admin Utama yang dapat menghapus divisi.');
+      return;
+    }
+    if (isDemoMode) {
+      setDemoState((prev) => ({
+        ...prev,
+        divisions: prev.divisions.filter((d) => d.id !== divisionId),
+      }));
+      addToast('info', 'Divisi dihapus dari sesi demo.');
+      return;
+    }
+    void deleteDoc(doc(db, 'divisions', divisionId))
+      .then(() => addToast('info', 'Divisi berhasil dihapus.'))
+      .catch((err) => {
+        try {
+          handleFirestoreError(err, OperationType.DELETE, `divisions/${divisionId}`);
+        } catch (thrown) {
+          setFatalError(thrown as Error);
+        }
+      });
+  };
+
   const deletePeriod = (periodId: string) => {
     if (!isSuperAdmin) {
       addToast('error', 'Hanya Admin Utama yang dapat menghapus periode kepengurusan.');
@@ -2787,6 +2943,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const initialDemo = createDemoDataset();
       const dummyIds = {
         periods: new Set(initialDemo.periods.map((p) => p.id)),
+        divisions: new Set(initialDemo.divisions.map((d) => d.id)),
         members: new Set(initialDemo.members.map((m) => m.id)),
         activities: new Set(initialDemo.activities.map((a) => a.id)),
         fundRequests: new Set(initialDemo.fundRequests.map((r) => r.id)),
@@ -2799,6 +2956,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           mode === 'all_data'
             ? []
             : prev.periods.filter((p) => !dummyIds.periods.has(p.id)),
+        divisions:
+          mode === 'all_data'
+            ? []
+            : prev.divisions.filter((d) => !dummyIds.divisions.has(d.id)),
         members:
           mode === 'all_data'
             ? []
@@ -2837,6 +2998,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const dummyIds = {
         periods: new Set(INITIAL_SEED_DATA.periods.map((p) => p.id)),
+        divisions: new Set(INITIAL_SEED_DATA.divisions.map((d) => d.id)),
         members: new Set(INITIAL_SEED_DATA.members.map((m) => m.id)),
         activities: new Set(INITIAL_SEED_DATA.activities.map((a) => a.id)),
         fundRequests: new Set(INITIAL_SEED_DATA.fundRequests.map((r) => r.id)),
@@ -2850,6 +3012,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         'fundRequests',
         'activities',
         'members',
+        'divisions',
         'periods',
       ] as const;
 
@@ -2954,6 +3117,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         savePeriod,
         activatePeriod,
         deletePeriod,
+        saveDivision,
+        deleteDivision,
         saveMember,
         deleteMember,
         saveUser,

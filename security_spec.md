@@ -11,6 +11,7 @@
    - Status `'Ditolak'` dan `'Dicairkan'` adalah *terminal states* yang tidak dapat diubah lagi oleh non-Admin.
 5. **Cash Ledger Integrity**: Hanya `Bendahara` yang boleh mencatat `cashTransactions` (kas masuk dan kas keluar). Setiap `cashTransactions` dan `activityExpenses` wajib memiliki `nominal > 0`, `periodId` yang benar-benar ada (`exists()`), dan `dicatatOlehUid == request.auth.uid`.
 6. **Temporal Integrity & Path Hardening**: Seluruh `documentId` wajib valid (`^[a-zA-Z0-9_\-]+$`, max 128 karakter), dan `createdAt` / `updatedAt` wajib sama dengan `request.time`.
+7. **Division Management**: Pembuatan, perubahan, dan penghapusan daftar divisi pada `divisions/{divisionId}` hanya boleh dilakukan oleh `Admin`; pengguna aktif (`isActiveUser()`) dapat membaca daftar divisi organisasi.
 
 ## 2. The "Dirty Dozen" Payloads (Attack Vectors Blocked by Rules)
 1. **Self-Assigned Admin Role**: `users/usr_attacker` create with `{"role": "admin"}` -> `PERMISSION_DENIED`.
